@@ -453,27 +453,69 @@ button.tag{cursor:pointer}
 .fullslide .fs-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .fullslide h3{margin:0;padding:10px 24px 18px;font:600 20px var(--cond)}   /* the title sits at the bottom left, where the message box is */
 .fullslide .fs-body{flex:1;overflow:auto;padding:62px 24px 16px}
-.fullslide .mday{margin:14px 0 6px;font:600 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mgold)}
-.fullslide .mrow{display:grid;grid-template-columns:minmax(120px,1.5fr) 78px 76px minmax(104px,1fr) minmax(112px,1.1fr);align-items:center;gap:10px 14px;padding:12px 8px;border-bottom:1px solid var(--line);transition:background .15s}
+.fullslide .mday{margin:10px 0 4px;font:600 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mgold)}
+.fullslide .mrow{display:grid;grid-template-columns:200px 64px 70px 128px 132px 64px;justify-content:start;align-items:center;gap:6px 12px;padding:9px 6px;border-bottom:1px solid var(--line);transition:background .15s}
 .fullslide .mrow:hover{background:rgba(255,255,255,.04)}
 .fullslide .mnames{display:flex;flex-direction:column;gap:3px;min-width:0}
 .fullslide .mnames b{font:700 14px var(--sans);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fullslide .mleague{align-self:flex-start;margin-top:5px;padding:2px 8px;border-radius:5px;background:rgba(255,255,255,.07);color:#9aa3b2;font:700 10px var(--sans);letter-spacing:.05em}
-.fullslide .mleague[data-l="TT ELITE"]{background:color-mix(in srgb,#4ade80 14%,transparent);color:#4ade80} .fullslide .mleague[data-l="CZECH LIGA PRO"]{background:color-mix(in srgb,#60a5fa 16%,transparent);color:#7ab4fb} .fullslide .mleague[data-l="TT CUP"]{background:color-mix(in srgb,#e8c547 14%,transparent);color:#e8c547}
-.fullslide .mtime{font:700 16px var(--cond);color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.02em}
-.fullslide .mpts{line-height:1.2} .fullslide .mpts b{font:700 20px var(--cond);color:#fff} .fullslide .mpts .u{font:500 12px var(--sans);color:#8a94a6} .fullslide .mpts .d{font:500 11px var(--sans);color:#6b7385;margin-top:1px}
-.fullslide .mc1,.fullslide .mc2{display:flex;flex-direction:column;gap:3px;font:700 12px var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap}
-.fullslide .mstat .k{display:inline-block;min-width:44px;font:700 10px var(--sans);letter-spacing:.05em;color:#8a94a6}
-.fullslide .mstat .v{color:#fff} .fullslide .mstat .v.amber{color:#f2a93b} .fullslide .mstat .v.up{color:#34d86f} .fullslide .mstat .v.down{color:#ff5d5d} .fullslide .mstat .v.dim{color:#8a94a6;font-weight:600}
+.fullslide .mvsl{display:flex;align-items:center;gap:8px;margin:0;font:700 10px var(--sans);letter-spacing:.1em;color:#6b7385}
+.fullslide .mvsl::before,.fullslide .mvsl::after{content:"";height:1px;background:rgba(255,255,255,.14);flex:1}
+.fullslide .mvsl::before{max-width:60px}
+.fullslide .mleague{align-self:flex-start;margin-top:2px;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.09);color:#aeb5c2;font:700 11px var(--sans);letter-spacing:.04em}
+.fullslide .mtime{font:700 16px var(--sans);color:#fff;font-variant-numeric:tabular-nums;text-align:center}
+.fullslide .mpts{line-height:1.25} .fullslide .mpts b{font:700 17px var(--sans);color:#fff} .fullslide .mpts .u{margin-left:2px;font:500 12px var(--sans);color:#8a94a6} .fullslide .mpts .d{font:500 12px var(--sans);color:#6b7385}
+.fullslide .mc1,.fullslide .mc2{display:flex;flex-direction:column;gap:2px;font:700 13px var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fullslide .mstat .k{display:inline-block;min-width:46px;margin-right:4px;font:700 11px var(--sans);letter-spacing:.03em;color:#6b7385}
+.fullslide .mstat .v{color:#b3b9c4} .fullslide .mstat .v.y{color:#e8c547} .fullslide .mstat .v.up{color:#34d86f} .fullslide .mstat .v.down{color:#ff5d5d} .fullslide .mstat .v.dim{color:#6b7385;font-weight:600}
+.fullslide .medge{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px var(--sans);color:#6b7385}
+.fullslide .medge .bar{display:block;width:56px;height:5px;border-radius:3px;background:rgba(255,255,255,.14)}
 .fullslide .mdim{color:#8a94a6;font-weight:500}
 .fullslide .mnoh{color:#ff5d5d;font:italic 500 12px var(--sans)}
 .fullslide .matcherr{color:var(--mred)}
+/* Match detail sheet */
+.fullslide .mdetail{position:absolute;top:0;bottom:0;right:0;width:min(520px,100%);z-index:2;display:flex;flex-direction:column;background:#0b0d10;border-left:1px solid rgba(255,255,255,.1);box-shadow:-12px 0 32px rgba(0,0,0,.5);transform:translateX(104%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s;--gold:#d6b04a}
+.fullslide .mdetail.open{transform:none;visibility:visible;transition:transform .25s ease,visibility 0s}
+.mdetail header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:62px 16px 8px}
+.mdetail h4{margin:0;font:700 17px var(--sans);color:#fff} .mdetail h4 .vs{color:#6b7385;font-weight:500}
+.md-meta{display:flex;align-items:center;gap:8px;margin-top:5px;font:600 11px var(--sans)} .md-lg{padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.09);color:#aeb5c2} .md-live{color:#34d86f} .md-live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#34d86f;margin-right:5px} .md-start{color:#8a94a6}
+.md-nav{display:flex;gap:6px} .md-nav button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#fff;font:500 18px/1 var(--sans);cursor:pointer} .md-nav button:disabled{opacity:.3;cursor:default}
+.md-save{margin:4px 16px 10px;padding:11px;border:none;border-radius:10px;background:var(--gold);color:#17130a;font:700 14px var(--sans);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.md-body{flex:1;overflow:auto;padding:4px 16px 24px;color:#e6e8ec}
+.md-sec{margin:14px 0} .md-sec h5{margin:0 0 7px;font:700 10px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:#8a94a6}
+.md-card{padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.md-note{margin:7px 2px 0;font:500 11px var(--sans);color:#6b7385}
+.md-big{display:flex;justify-content:center;align-items:baseline;gap:10px;font:700 30px var(--cond)} .md-big i{color:#6b7385;font-style:normal} .g{color:#34d86f} .r{color:#ff5d5d} .gold{color:var(--gold)} .dim{color:#8a94a6}
+.md-sub{text-align:center;margin:2px 0 10px;font:500 11px var(--sans);color:#6b7385}
+.md-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.07);margin-bottom:10px} .md-seg button{padding:8px;border:none;background:none;color:#8a94a6;font:600 12px var(--sans);cursor:pointer} .md-seg button.on{background:rgba(255,255,255,.14);color:#fff}
+.md-wr{display:flex;align-items:center;justify-content:space-between;font:500 12px var(--sans);color:#8a94a6;margin-bottom:6px}
+.md-row{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid rgba(255,255,255,.07);font:500 13px var(--sans)} .md-row span{font-weight:700;color:#fff}
+.md-linebox{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:8px;padding:12px} .md-linebox small{font:600 10px var(--sans);color:#6b7385}
+.md-lv{display:flex;flex-direction:column} .md-lv b,.md-spread b{font:700 24px var(--cond);color:#fff} .md-spread{display:flex;flex-direction:column} .md-spread b.r{color:#ff5d5d} .md-spread b.g{color:#34d86f}
+.md-range{-webkit-appearance:none;appearance:none;height:7px;border-radius:4px;background:linear-gradient(90deg,var(--gold) var(--fill,50%),rgba(255,255,255,.14) var(--fill,50%));outline:none}
+.md-range::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#000;border:2px solid #fff;cursor:pointer} .md-range::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#000;border:2px solid #fff;cursor:pointer}
+.md-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px} .md-stat{padding:14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:5px} .md-stat small{font:700 10px var(--sans);letter-spacing:.07em;color:#8a94a6;text-transform:uppercase} .md-stat b{font:700 28px var(--sans);color:#fff} .md-stat span{font:500 11px var(--sans);color:#6b7385}
+.md-table{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)} .md-tr{display:grid;grid-template-columns:.9fr 1.3fr .9fr 1.1fr 1.1fr 1.2fr;align-items:center;gap:6px;padding:11px 10px;border-top:1px solid rgba(255,255,255,.06);font:500 12px var(--sans)} .md-th{border-top:none;color:#8a94a6;font:700 10px var(--sans);letter-spacing:.05em} .md-tr b{color:#fff;font-weight:700} .md-tr b.g{color:#34d86f} .md-tr i{color:#6b7385;font-style:normal;font-size:11px}
+.md-cover{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px;border-radius:10px;background:rgba(255,255,255,.05)} .md-cover b{display:block;font:700 13px var(--sans);color:#fff} .md-cover span{font:500 11px var(--sans);color:#6b7385}
+.md-dist{margin-top:12px} .md-dist small{display:block;margin-bottom:6px;font:500 11px var(--sans);color:#8a94a6}
+.md-drow{display:grid;grid-template-columns:88px 1fr 26px 16px;align-items:center;gap:8px;padding:4px 0;font:500 12px var(--sans);color:#aeb5c2} .md-drow i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.08)} .md-drow u{display:block;height:100%;border-radius:3px;background:currentColor;text-decoration:none} .md-drow b{text-align:right;color:#fff} .md-drow em{font-style:normal;text-align:center} .md-drow.g{color:#34d86f} .md-drow.r{color:#ff5d5d} .md-drow.n{color:#9aa0a8}
+.md-drow.g span,.md-drow.r span,.md-drow.n span{color:inherit}
+.md-two{display:grid;grid-template-columns:1fr 1fr;gap:10px} .md-two .md-sec{margin:14px 0}
+.md-sc{display:grid;grid-template-columns:1fr auto auto;gap:2px 8px;padding:6px 0;font:500 12px var(--sans);color:#aeb5c2} .md-sc b{color:#fff} .md-sc em{font-style:normal;color:#6b7385;font-size:11px} .md-sc i{grid-column:1/-1;display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.08)} .md-sc u{display:block;height:100%;border-radius:2px;text-decoration:none;background:#34d86f} .md-sc u.gold{background:var(--gold)} .md-sc u.n{background:#7d8594}
+.md-cs{display:grid;grid-template-columns:1fr 1fr;gap:12px} .md-cs h6{margin:0 0 7px;text-align:center;font:700 12px var(--sans)} .md-score{display:flex;justify-content:space-between;padding:10px 10px;margin-bottom:7px;border-radius:9px;border:1px solid rgba(255,255,255,.1);font:500 13px var(--sans);color:#aeb5c2} .md-score b{color:#fff} .md-score i{font-style:normal;color:#6b7385;font-weight:500;font-size:11px} .md-score.top{border-color:#34d86f;background:rgba(52,216,111,.1)}
+.md-hist{padding:0}.md-match{padding:12px;border-top:1px solid rgba(255,255,255,.07)} .md-match:first-child{border-top:none}
+.md-mtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px} .md-mtop small{font:500 12px var(--sans);color:#8a94a6} .md-mtop span{display:flex;gap:6px} .md-pts{padding:2px 8px;border-radius:12px;background:rgba(255,255,255,.1);font:600 11px var(--sans);color:#c8cdd6} .md-ou{padding:2px 8px;border-radius:6px;font:700 10px var(--sans)} .md-ou.g{background:rgba(52,216,111,.15)} .md-ou.r{background:rgba(255,93,93,.15)}
+.md-prow{display:flex;align-items:center;gap:8px;padding:3px 0;font:500 13px var(--sans);color:#8a94a6} .md-prow.won{color:#fff;font-weight:700} .md-prow em{width:18px;height:18px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font:700 10px var(--sans);font-style:normal;background:rgba(255,255,255,.1);color:#8a94a6} .md-prow em.w{background:var(--gold);color:#17130a}
+.md-sets{margin-left:auto;display:flex;gap:6px;align-items:center} .md-sets b{min-width:14px;text-align:right;color:inherit} .md-sets i{min-width:20px;padding:2px 4px;border-radius:5px;background:rgba(255,255,255,.07);text-align:center;font:600 12px var(--sans);font-style:normal;color:#6b7385} .md-sets i.sw{background:rgba(255,255,255,.17);color:#fff;font-weight:700}
+.md-more{display:block;width:100%;padding:12px;border:none;border-top:1px solid rgba(255,255,255,.07);background:none;color:var(--gold);font:700 13px var(--sans);cursor:pointer}
+.fullslide .mrow{cursor:pointer}
+.chat.md-open .keycta{display:none}
+html.phone .fullslide .mdetail{top:0;width:100%} html.phone .mdetail header{padding-top:calc(var(--top-h) + 6px)}
 .chat .log,.chat .composer{transition:margin-right .25s,opacity .2s}
 .chat.fs-open .log,.chat.fs-open .composer{opacity:0;pointer-events:none;visibility:hidden;transition:margin-right .25s,opacity .2s,visibility 0s .2s}
 @media (prefers-reduced-motion:reduce){.fullslide{transition:none}}
 html.phone .fullslide .fs-body{padding:calc(var(--top-h) + 14px) 14px 14px}
-html.phone .fullslide .mrow{grid-template-columns:1fr 1fr}
-html.phone .fullslide .mpts{display:none}
+html.phone .fullslide .mrow{grid-template-columns:1fr 1fr;justify-content:normal;padding:12px 6px}
+html.phone .fullslide .mpts,html.phone .fullslide .medge{display:none}
 html.phone .fullslide .mtime{grid-column:2;grid-row:1;text-align:right}
 html.phone .fullslide .mnames{grid-column:1;grid-row:1}
 html.phone .fullslide .mc1{grid-column:1;grid-row:2} html.phone .fullslide .mc2{grid-column:2;grid-row:2}
@@ -862,6 +904,14 @@ html.phone .alpha-note{display:inline}
     <div class="chatbg" aria-hidden="true"></div>
     <section class="fullslide" id="matches" aria-labelledby="matchesTitle" aria-hidden="true">
       <div class="fs-body" id="matchesBody"><div class="empty">Matches will show here.</div></div>
+      <aside class="mdetail" id="mDetail" aria-hidden="true" aria-label="Match details">
+        <header>
+          <div class="md-head"><h4 id="mdTitle"></h4><div class="md-meta" id="mdMeta"></div></div>
+          <div class="md-nav"><button id="mdPrev" type="button" aria-label="Previous match">‹</button><button id="mdNext" type="button" aria-label="Next match">›</button><button id="mdClose" type="button" aria-label="Close">×</button></div>
+        </header>
+        <button class="md-save" id="mdSave" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Save Match</button>
+        <div class="md-body" id="mdBody"></div>
+      </aside>
       <div class="fs-foot"><h3 id="matchesTitle">Matches</h3></div>
     </section>
     <button class="keycta" id="keyCta" hidden>Gemini settings: add your API key</button>
@@ -2896,6 +2946,7 @@ addEventListener('resize', layoutSlides);
 function setMatches(open){
   const el = $('#matches'); el.classList.toggle('open', open); el.setAttribute('aria-hidden', !open); $('.chat').classList.toggle('fs-open', open);
   $('#matchesBtn').setAttribute('aria-expanded', open); $('#matchesBtn').setAttribute('aria-pressed', open);
+  if(!open) closeDetail();
   clearInterval(matchesTimer); matchesTimer = null;
   if(open){ loadMatches(); matchesTimer = setInterval(loadMatches, 60e3); }
 }
@@ -2937,14 +2988,15 @@ function fillStats(m, row){
   if(!h.n){ c1.appendChild(el('span', 'mnoh', 'No H2H found')); return; }
   const p = n => Math.round(100 * n / h.n), stat = (box, k, v, cls, tip) => {
     const x = el('div', 'mstat'), val = el('span', 'v ' + (cls || ''), v); if(tip) x.title = tip; x.append(el('span', 'k', k), val); box.appendChild(x); return val; };
-  // colours as in the reference: orange H2H and OT; a share is green from 60%, red when very low; sweep and 5-set stay white
-  const share = (v, low) => v >= 60 ? 'up' : v < low ? 'down' : '';
-  stat(c1, 'H2H', h.capped ? h.n + '+' : String(h.n), 'amber', h.capped ? `${h.n} meetings found; the history may still be filling` : `${h.n} meetings`);
-  stat(c1, 'SWEEP', p(h.sweep) + '%');
+  // colours as in the reference: the H2H count is yellow; SWEEP, O18.5 and SPLIT turn yellow from 50%, OT from a 20% share of sets,
+  // 5-SET from 35%; everything else is grey. The O/U share is green from 60% and red under 40%.
+  const y = (v, from) => v >= from ? 'y' : '';
+  stat(c1, 'H2H', h.capped ? h.n + '+' : String(h.n), 'y', h.capped ? `${h.n} meetings found; the history may still be filling` : `${h.n} meetings`);
+  stat(c1, 'SWEEP', p(h.sweep) + '%', y(p(h.sweep), 50));
   if(h.sets){   // from the meetings' set scores: sets with over 18.5 points, and overtime sets (past 11)
-    const o = Math.round(100 * h.over185 / h.sets), t = Math.round(100 * h.ot / h.sets);
-    stat(c1, 'O18.5', o + '%', share(o, 40), `${h.over185} of ${h.sets} sets had more than 18.5 points`);
-    stat(c1, 'OT', `${(h.ot / h.n).toFixed(1)} · ${t}%`, 'amber', `${h.ot} overtime sets in ${h.n} meetings`);
+    const o = h.s1 ? Math.round(100 * h.s1over / h.s1) : Math.round(100 * (h.over185 || 0) / h.sets), t = Math.round(100 * h.ot / h.sets);
+    stat(c1, 'O18.5', o + '%', y(o, 50), h.s1 ? `${h.s1over} of ${h.s1} first sets had more than 18.5 points` : 'Share of sets with more than 18.5 points');
+    stat(c1, 'OT', `${(h.ot / h.n).toFixed(1)} · ${t}%`, y(t, 20), `${h.ot} overtime sets in ${h.n} meetings`);
   }
   // O/U against the pair's own line: their average total points (rounded down) + 0.5
   let o = h.ou;   // { line, over, n } from the server; older Workers send every meeting's points instead
@@ -2952,12 +3004,12 @@ function fillStats(m, row){
   if(o){
     const line = o.line, ov = o.over, op = Math.round(100 * ov / o.n);
     const ou = el('div', 'mstat'); ou.title = `Meetings over / under their average total of ${line} points`;
-    ou.append(el('span', 'k', 'O/U'), el('span', 'v', `${ov}/${o.n - ov} · `), el('span', 'v ' + (op >= 60 ? 'up' : op < 50 ? 'down' : ''), op + '%')); c2.appendChild(ou);
-    stat(c2, 'LINE', String(line), 'dim');
-    if(h.lastT){ const b = el('b', '', String(h.lastTotal)); pts.append(b, el('span', 'u', ' pts'), el('div', 'd', dmy(h.lastT))); pts.title = 'Total points of their latest meeting'; }
+    ou.append(el('span', 'k', 'O/U'), el('span', 'v', `${ov}/${o.n - ov} · `), el('span', 'v ' + (op >= 60 ? 'up' : op < 40 ? 'down' : ''), op + '%')); c2.appendChild(ou);
+    if(h.lastT){ const b = el('b', '', String(h.lastTotal)); pts.append(b, el('span', 'u', 'pts'), el('div', 'd', dmy(h.lastT))); pts.title = 'Total points of their latest meeting'; }
   } else stat(c2, 'O/U', '—', 'dim');
-  stat(c2, 'SPLIT', p(h.split != null ? h.split : h.n - h.sweep) + '%', share(p(h.split != null ? h.split : h.n - h.sweep), 0), 'Matches where both players won a set');
-  stat(c2, '5-SET', p(h.full) + '%', '', 'Matches that went the distance');
+  const sp = p(h.split != null ? h.split : h.n - h.sweep);
+  stat(c2, 'SPLIT', sp + '%', y(sp, 50), 'Matches where the first two sets were split');
+  stat(c2, '5-SET', p(h.full) + '%', y(p(h.full), 35), 'Matches that went the distance');
 }
 let statQueue = [], statActive = 0;   // (&v=3 on /stats: skips answers an older Worker let the browser keep for an hour)
 function pumpStats(){
@@ -2976,14 +3028,20 @@ function renderMatches(){
   if(matchesErr) box.appendChild(el('div', 'empty matcherr', matchesErr));
   if(!matchesData){ if(!matchesErr) box.appendChild(el('div', 'empty', 'Loading matches…')); return; }
   if(!list.length){ box.appendChild(el('div', 'empty', 'No upcoming matches in TT Elite, Czech Liga Pro or TT Cup right now.')); return; }
+  if(detailIdx >= 0){ const cur = detailList[detailIdx]; detailList = list; detailIdx = cur ? list.findIndex(x => x.id === cur.id) : -1; if(detailIdx < 0) closeDetail(); }
+  else detailList = list;
   let day = '', i = 0;
-  const addRow = m => {
+  const addRow = (m, idx) => {
     const d = fmtDay(m.time);
     if(d !== day){ day = d; box.appendChild(el('h4', 'mday', d)); }
-    const row = el('div', 'mrow'); row.dataset.mid = m.id;
+    const row = el('div', 'mrow'); row.dataset.mid = m.id; row.tabIndex = 0; row.setAttribute('role', 'button'); row.setAttribute('aria-label', `${m.home} vs ${m.away}: details`);
+    row.onclick = () => { detailList = list; openDetail(idx); };
+    row.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); detailList = list; openDetail(idx); } };
     const names = el('div', 'mnames'), lg = el('span', 'mleague', m.league); lg.dataset.l = m.league;
-    names.append(el('b', '', m.home), el('b', '', m.away), lg);
-    row.append(names, el('div', 'mtime', fmtTime(m.time)), el('div', 'mpts'), el('div', 'mc1'), el('div', 'mc2'));
+    const vs = el('div', 'mvsl'); vs.appendChild(el('span', '', 'VS'));
+    names.append(el('b', '', m.home), vs, el('b', '', m.away), lg);
+    const edge = el('div', 'medge'); edge.title = 'Edge: coming later'; edge.append(el('i', 'bar'), el('span', '', '—'));   // placeholder until the edge is worked out
+    row.append(names, el('div', 'mtime', fmtTime(m.time)), el('div', 'mpts'), el('div', 'mc1'), el('div', 'mc2'), edge);
     box.appendChild(row);
     if(m.hid && m.aid){
       if(!matchStats.has(m.id)){ matchStats.set(m.id, null); statQueue.push(m); }
@@ -2992,14 +3050,218 @@ function renderMatches(){
   };
   // A long list is drawn in pieces: the first rows at once (so the panel opens straight away), the rest right after.
   // When you were already scrolled down (a refresh), everything is drawn at once so your place is kept.
-  const FIRST = 60, CHUNK = 60, upto = n => { while(i < list.length && i < n) addRow(list[i++]); };
+  const FIRST = 60, CHUNK = 60, upto = n => { while(i < list.length && i < n){ addRow(list[i], i); i++; } };
   upto(keep > 0 ? list.length : FIRST);
   if(keep > 0) box.scrollTop = keep;
   const more = () => { if(token !== matchesRender) return; upto(i + CHUNK); pumpStats(); if(i < list.length) setTimeout(more, 0); };
   if(i < list.length) setTimeout(more, 16);
   pumpStats();
 }
+/* ---------- Match detail: click a match for the pair's whole head-to-head ---------- */
+// Everything is worked out here from the pair's meetings (/h2h on the Worker), seen from the first player: a meeting is
+// { t, x, y, sets: [[first player's points, second player's points], ...] } (x / y = sets won), newest first.
+let detailIdx = -1, detailList = [];
+const detailCache = new Map();   // "h-a" → { at, data }
+const mdSum = (a, f) => a.reduce((t, m) => t + f(m), 0);
+const mdTotal = m => m.sets.reduce((t, s) => t + s[0] + s[1], 0);
+const mdMargin = m => m.sets.reduce((t, s) => t + s[0] - s[1], 0);
+const mdPct = (n, d) => d ? Math.round(100 * n / d) : 0;
+const mdSvgRing = pct => { const r = 15, c = 2 * Math.PI * r;
+  return `<svg width="42" height="42" viewBox="0 0 42 42"><circle cx="21" cy="21" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3.5"/><circle cx="21" cy="21" r="${r}" fill="none" stroke="var(--rc)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${(c * pct / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 21 21)"/><text x="21" y="24.5" text-anchor="middle" font-size="10" font-weight="700" fill="var(--rc)">${pct}%</text></svg>`; };
+function mdSeg(names, cur, on){   // a two-way player switch
+  const box = el('div', 'md-seg');
+  names.forEach((n, i) => { const b = el('button', cur === i ? 'on' : '', n); b.type = 'button'; b.onclick = () => on(i); box.appendChild(b); });
+  return box;
+}
+function mdSlider(min, max, value, on){
+  const r = el('input'); r.type = 'range'; r.min = min; r.max = max; r.step = 1; r.value = value; r.className = 'md-range';
+  const paint = () => r.style.setProperty('--fill', ((r.value - min) / (max - min) * 100) + '%'); paint();
+  r.oninput = () => { paint(); on(+r.value); }; return r;
+}
+const mdCard = (title, cls) => { const c = el('section', 'md-sec' + (cls ? ' ' + cls : '')); c.appendChild(el('h5', '', title)); return c; };
+
+function renderDetailBody(m, data){
+  const body = $('#mdBody'); body.textContent = '';
+  const names = [m.home, m.away], all = data.meetings || [];
+  const wl = all.filter(x => x.sets.length), n = all.length, ns = wl.length;
+  if(!n){ body.appendChild(el('div', 'empty', 'No meetings between these two are in the history yet.')); return; }
+  const avg = ns ? mdSum(wl, mdTotal) / ns : 75;
+  const st = { line: Math.floor(avg) + 0.5, win: 0, spreadP: 0, spread: -3.5, set1P: 0, shown: 8 };
+  const W = Math.max(...all.map(x => Math.max(x.x, x.y)), 2);   // sets needed to win (3 in a best of five)
+  const w1 = all.filter(x => x.x > x.y).length, w2 = n - w1;
+  const secs = {};
+  const refresh = (...keys) => keys.forEach(k => secs[k] && secs[k]());
+
+  // --- head to head
+  const h = mdCard('Head-to-head'); body.appendChild(h);
+  const hc = el('div', 'md-card'); h.appendChild(hc);
+  secs.h2h = () => {
+    hc.textContent = '';
+    const big = el('div', 'md-big'); big.innerHTML = `<b class="g">${w1}</b><i>–</i><b class="r">${w2}</b>`; hc.appendChild(big);
+    hc.appendChild(el('div', 'md-sub', `${names[0]} – ${names[1]}`));
+    hc.appendChild(mdSeg(names, st.win, i => { st.win = i; secs.h2h(); }));
+    const wr = el('div', 'md-wr'); const pct = mdPct(st.win ? w2 : w1, n);
+    wr.append(el('span', '', `Win rate — ${names[st.win]}`)); const ring = el('span', 'md-ring'); ring.style.setProperty('--rc', pct >= 50 ? '#d6b04a' : '#ff5d5d'); ring.innerHTML = mdSvgRing(pct); wr.appendChild(ring); hc.appendChild(wr);
+    const row = (k, v, cls) => { const r = el('div', 'md-row'); r.append(el('span', '', k), el('b', cls || '', v)); hc.appendChild(r); };
+    row('Total Matches', String(n)); row('Last Played', dmy(all[0].t), 'dim'); if(wl[0]) row('Last Match Points', String(mdTotal(wl[0])), 'gold');
+  };
+
+  // --- key stats and the line
+  const k = mdCard('Key stats — all-time'); body.appendChild(k);
+  const lineBox = el('div', 'md-card md-linebox'); k.appendChild(lineBox);
+  const lv = el('div', 'md-lv'); lv.append(el('small', '', 'LINE'), el('b', '', ''));
+  const l0 = st.line, slider = mdSlider(Math.round(l0 - 8.5), Math.round(l0 + 7.5), Math.round(l0 - 0.5), v => { st.line = v + 0.5; refresh('key', 'roll', 'set1', 'hist', 'lineTxt'); });
+  const lo = el('small', '', ''), hi = el('small', '', ''); lo.textContent = (+slider.min + .5).toFixed(1); hi.textContent = (+slider.max + .5).toFixed(1);
+  lineBox.append(lv, lo, slider, hi);
+  secs.lineTxt = () => { lv.querySelector('b').textContent = st.line.toFixed(1); };
+  const grid = el('div', 'md-grid'); k.appendChild(grid);
+  secs.key = () => {
+    grid.textContent = '';
+    const ov = wl.filter(x => mdTotal(x) > st.line).length, un = ns - ov;
+    const s1 = wl.filter(x => x.sets[0][0] + x.sets[0][1] > 18.5).length;
+    const sweeps = all.filter(x => Math.min(x.x, x.y) === 0).length, splits = wl.filter(x => x.sets.length >= 2 && (x.sets[0][0] > x.sets[0][1]) !== (x.sets[1][0] > x.sets[1][1])).length;
+    const card = (t, big, cls, sub) => { const c = el('div', 'md-stat'); c.append(el('small', '', t), el('b', cls || '', big), el('span', '', sub)); grid.appendChild(c); };
+    const op = mdPct(ov, ns);
+    card(`O/U ${st.line.toFixed(1)}`, op + '%', op >= 60 ? 'g' : op <= 40 ? 'r' : '', `${ov} over · ${un} under`);
+    card('O18.5 first set', mdPct(s1, ns) + '%', 'gold', `${s1} over · ${ns - s1} under`);
+    card('Sweep rate', mdPct(sweeps, n) + '%', '', `${sweeps} of ${n} matches`);
+    card('Split rate', mdPct(splits, ns) + '%', '', `${splits} of ${ns} matches`);
+  };
+  k.appendChild(el('p', 'md-note', 'Adjusting the line recomputes every O/U figure in this sheet.'));
+
+  // --- rolling windows
+  const r = mdCard('Rolling windows'); body.appendChild(r);
+  const rt = el('div', 'md-table'); r.appendChild(rt);
+  secs.roll = () => {
+    rt.textContent = '';
+    const head = el('div', 'md-tr md-th'); ['WINDOW', `O/U ${st.line.toFixed(1)}`, 'AVG PTS', 'SWEEP', 'SPLIT', 'O18.5 S1'].forEach(t => head.appendChild(el('span', '', t))); rt.appendChild(head);
+    [5, 10, 20, 50].forEach(w => {
+      const sl = wl.slice(0, w), c = sl.length, tr = el('div', 'md-tr');
+      const cell = (pct, a, b, hot) => { const s = el('span'); s.innerHTML = `<b class="${hot && pct >= 70 ? 'g' : ''}">${pct}%</b> <i>(${a}/${b})</i>`; tr.appendChild(s); };
+      const win = el('span'); win.innerHTML = `<b>L${w}</b> <i>(${c})</i>`; tr.appendChild(win);
+      if(!c){ for(let i = 0; i < 5; i++) tr.appendChild(el('span', '', '—')); rt.appendChild(tr); return; }
+      const o = sl.filter(x => mdTotal(x) > st.line).length, sw = sl.filter(x => Math.min(x.x, x.y) === 0).length;
+      const sp = sl.filter(x => x.sets.length >= 2 && (x.sets[0][0] > x.sets[0][1]) !== (x.sets[1][0] > x.sets[1][1])).length, s1 = sl.filter(x => x.sets[0][0] + x.sets[0][1] > 18.5).length;
+      cell(mdPct(o, c), o, c, true);
+      const av = el('span'); av.innerHTML = `<b>${(mdSum(sl, mdTotal) / c).toFixed(1)}</b>`; tr.appendChild(av);
+      cell(mdPct(sw, c), sw, c, false); cell(mdPct(sp, c), sp, c, true); cell(mdPct(s1, c), s1, c, true);
+      rt.appendChild(tr);
+    });
+  };
+  r.appendChild(el('p', 'md-note', 'Most recent matches first.'));
+
+  // --- spread adjuster
+  const sp = mdCard('Spread adjuster'); body.appendChild(sp);
+  const spTop = el('div', 'md-card'); sp.appendChild(spTop);
+  const spSwitch = el('div'), spVal = el('div', 'md-spread'), spCard = el('div', 'md-cover'), dist = el('div', 'md-dist');
+  const sSlider = mdSlider(-16, 15, -4, v => { st.spread = v + 0.5; refresh('spread'); });
+  const sLo = el('small', '', '-15.5'), sHi = el('small', '', '+15.5'), sRow = el('div', 'md-linebox'); sRow.append(spVal, sLo, sSlider, sHi);
+  spTop.append(spSwitch, sRow, spCard, dist);
+  secs.spread = () => {
+    spSwitch.textContent = ''; spSwitch.appendChild(mdSeg(names, st.spreadP, i => { st.spreadP = i; secs.spread(); }));
+    const sign = st.spreadP ? -1 : 1, mg = wl.map(x => sign * mdMargin(x));
+    spVal.textContent = ''; const sv = el('b', st.spread < 0 ? 'r' : 'g', `${st.spread > 0 ? '+' : ''}${st.spread.toFixed(1)}`); spVal.append(el('small', '', 'SPREAD'), sv, el('small', '', 'pts'));
+    const covers = mg.filter(v => v + st.spread > 0).length, pct = mdPct(covers, ns), avgM = ns ? mdSum(mg, v => v) / ns : 0;
+    spCard.textContent = '';
+    const info = el('div'); info.append(el('b', '', `${names[st.spreadP]} (${st.spread > 0 ? '+' : ''}${st.spread.toFixed(1)} pts) covers`), el('span', '', `${covers} covers of ${ns} matches · Avg margin ${avgM >= 0 ? '+' : ''}${avgM.toFixed(1)}`));
+    const ring = el('span', 'md-ring'); ring.style.setProperty('--rc', pct >= 50 ? '#34d86f' : '#ff5d5d'); ring.innerHTML = mdSvgRing(pct); spCard.append(info, ring);
+    dist.textContent = ''; dist.appendChild(el('small', '', `Point margin distribution (${ns} matches)`));
+    const B = [['+10 or more', 10, 1e9], ['+5 to +9', 5, 9], ['+1 to +4', 1, 4], ['0 (Push)', 0, 0], ['−1 to −4', -4, -1], ['−5 to −9', -9, -5], ['−10 or less', -1e9, -10]];
+    const counts = B.map(([, a, b]) => mg.filter(v => v >= a && v <= b).length), mx = Math.max(1, ...counts);
+    B.forEach(([lab, a, b], i) => {
+      const full = (a + st.spread > 0), none = (b + st.spread <= 0), mark = full ? '✓' : none ? '✗' : '~', tone = full ? 'g' : none ? 'r' : 'n';
+      const row = el('div', 'md-drow ' + tone); row.append(el('span', '', lab), (() => { const bar = el('i'); const f = el('u'); f.style.width = (counts[i] / mx * 100) + '%'; bar.appendChild(f); return bar; })(), el('b', '', String(counts[i])), el('em', '', mark)); dist.appendChild(row);
+    });
+    dist.appendChild(el('p', 'md-note', 'How often a player covers a set-spread. Negative = favorite, positive = underdog.'));
+  };
+
+  // --- set count distribution and "if wins set 1"
+  const two = el('div', 'md-two'); body.appendChild(two);
+  const sc = mdCard('Set count distribution'); two.appendChild(sc);
+  const scBox = el('div', 'md-card'); sc.appendChild(scBox);
+  const kinds = [['Sweep', 0, 'g'], [W === 3 ? 'Four sets' : 'Three sets', 1, 'gold'], ['Five sets', 2, 'n']].filter((_, i) => i < W);
+  kinds.forEach(([lab, lost, tone]) => {
+    const c = all.filter(x => Math.min(x.x, x.y) === lost).length, row = el('div', 'md-sc');
+    row.append(el('span', '', `${lab} (${W}–${lost})`), el('b', '', mdPct(c, n) + '%'), el('em', '', `${c}/${n}`)); const bar = el('i'), f = el('u', tone); f.style.width = mdPct(c, n) + '%'; bar.appendChild(f); row.appendChild(bar); scBox.appendChild(row);
+  });
+  sc.appendChild(el('p', 'md-note', `Out of ${n} matches with recorded scores.`));
+  const s1c = mdCard('If wins set 1'); two.appendChild(s1c);
+  const s1Box = el('div', 'md-card'); s1c.appendChild(s1Box);
+  const s1Foot = el('p', 'md-note'); s1c.appendChild(s1Foot);
+  secs.set1 = () => {
+    s1Box.textContent = ''; s1Box.appendChild(mdSeg(names, st.set1P, i => { st.set1P = i; secs.set1(); }));
+    const me = st.set1P ? -1 : 1, sub = wl.filter(x => me * (x.sets[0][0] - x.sets[0][1]) > 0), c = sub.length;
+    const split = sub.filter(x => x.sets.length >= 2 && me * (x.sets[1][0] - x.sets[1][1]) < 0).length;
+    const sweep = sub.filter(x => (me === 1 ? x.y : x.x) === 0).length, over = sub.filter(x => mdTotal(x) > st.line).length;
+    const line = (t, a) => { const row = el('div', 'md-sc'); row.append(el('span', '', t), el('b', '', mdPct(a, c) + '%'), el('em', '', `${a}/${c}`)); const bar = el('i'), f = el('u', 'g'); f.style.width = mdPct(a, c) + '%'; bar.appendChild(f); row.appendChild(bar); s1Box.appendChild(row); };
+    line('Split Rate', split); line('Sweep Rate', sweep); line(`O/U ${st.line.toFixed(1)} Over`, over);
+    s1Foot.textContent = `When ${names[st.set1P]} wins Set 1 (${c} of ${ns} matches).`;
+  };
+
+  // --- correct score predictor
+  const cs = mdCard('Correct score predictor'); body.appendChild(cs);
+  const csBox = el('div', 'md-card md-cs'); cs.appendChild(csBox);
+  const counts = [0, 1].map(p => Array.from({ length: W }, (_, lost) => all.filter(x => (p ? x.y : x.x) === W && (p ? x.x : x.y) === lost).length));
+  const top = Math.max(...counts.flat());
+  [0, 1].forEach(p => { const col = el('div'); col.appendChild(el('h6', p ? 'r' : 'gold', names[p]));
+    counts[p].forEach((c, lost) => { const b = el('div', 'md-score' + (c === top && c > 0 ? ' top' : '')); b.innerHTML = `<span>${W}–${lost}</span><b>${c}<i>/${n} (${mdPct(c, n)}%)</i></b>`; col.appendChild(b); }); csBox.appendChild(col); });
+  cs.appendChild(el('p', 'md-note', `Out of ${n} matches with recorded scores. Highlighted score is the most common outcome.`));
+
+  // --- match history
+  const hs = mdCard('Match history'); body.appendChild(hs);
+  const hist = el('div', 'md-card md-hist'); hs.appendChild(hist);
+  secs.hist = () => {
+    hist.textContent = '';
+    all.slice(0, st.shown).forEach(x => {
+      const t = x.sets.length ? mdTotal(x) : null, box = el('div', 'md-match'), top = el('div', 'md-mtop');
+      top.append(el('small', '', dmy(x.t)));
+      if(t != null){ const chips = el('span'); chips.append(el('b', 'md-pts', `${t} pts`), el('b', 'md-ou ' + (t > st.line ? 'g' : 'r'), t > st.line ? 'OVER' : 'UNDER')); top.appendChild(chips); }
+      box.appendChild(top);
+      [0, 1].forEach(p => {
+        const won = p ? x.y > x.x : x.x > x.y, row = el('div', 'md-prow' + (won ? ' won' : ''));
+        row.append(el('em', won ? 'w' : 'l', won ? 'W' : 'L'), el('span', '', names[p]));
+        const sets = el('span', 'md-sets'); sets.appendChild(el('b', '', String(p ? x.y : x.x)));
+        x.sets.forEach(s => { const mine = s[p], theirs = s[1 - p]; sets.appendChild(el('i', mine > theirs ? 'sw' : '', String(mine))); });
+        row.appendChild(sets); box.appendChild(row);
+      });
+      hist.appendChild(box);
+    });
+    if(st.shown < n){ const more = el('button', 'md-more', 'Show More'); more.type = 'button'; more.onclick = () => { st.shown += 8; secs.hist(); }; hist.appendChild(more); }
+  };
+  secs.lineTxt(); refresh('h2h', 'key', 'roll', 'spread', 'set1', 'hist');
+}
+
+function openDetail(i){
+  const m = detailList[i]; if(!m) return;
+  detailIdx = i; const sheet = $('#mDetail');
+  $('#mdTitle').textContent = ''; $('#mdTitle').append(`${m.home} `, el('span', 'vs', 'vs'), ` ${m.away}`);
+  const meta = $('#mdMeta'); meta.textContent = ''; meta.append(el('span', 'md-lg', m.league), el('span', m.time < Date.now() ? 'md-live' : 'md-start', m.time < Date.now() ? 'Live now' : `Starts ${fmtTime(m.time)}`));
+  $('#mdPrev').disabled = i <= 0; $('#mdNext').disabled = i >= detailList.length - 1;
+  sheet.classList.add('open'); sheet.setAttribute('aria-hidden', 'false'); $('#mdBody').scrollTop = 0; $('.chat').classList.add('md-open');
+  const key = `${m.hid}-${m.aid}`, hit = detailCache.get(key);
+  if(hit && Date.now() - hit.at < 10 * 60e3){ renderDetailBody(m, hit.data); return; }
+  const body = $('#mdBody'); body.textContent = ''; body.appendChild(el('div', 'empty', 'Loading the head-to-head…'));
+  fetch(`${pushBase()}/h2h?h=${m.hid}&a=${m.aid}`).then(r => r.json().catch(() => null).then(j => ({ r, j }))).then(({ r, j }) => {
+    if(detailIdx !== i) return;   // moved on to another match meanwhile
+    if(!r.ok || !j || !j.ok){ body.textContent = ''; body.appendChild(el('div', 'empty matcherr', (j && j.error) || `The server answered ${r.status}. Update the Worker to the latest version.`)); return; }
+    detailCache.set(key, { at: Date.now(), data: j }); renderDetailBody(m, j);
+  }).catch(() => { if(detailIdx === i){ body.textContent = ''; body.appendChild(el('div', 'empty matcherr', 'Couldn\'t load the head-to-head.')); } });
+}
+function closeDetail(){ detailIdx = -1; const s = $('#mDetail'); s.classList.remove('open'); s.setAttribute('aria-hidden', 'true'); $('.chat').classList.remove('md-open'); }
+$('#mdClose').onclick = closeDetail;
+$('#mdPrev').onclick = () => openDetail(detailIdx - 1);
+$('#mdNext').onclick = () => openDetail(detailIdx + 1);
+// Save Match: adds it to your Bets like a typed bet (alarm before the start)
+$('#mdSave').onclick = () => {
+  const m = detailList[detailIdx]; if(!m) return;
+  const name = `${m.home} vs ${m.away}`;
+  if(alarms.some(x => sameMatch(x.name, x.start, name, m.time)) || plays.some(x => sameMatch(x.name, x.start, name, m.time))) return toast('Already in your Bets or History');
+  alarms.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, start: m.time, ring: m.time - lead * 60000, lead, side: '', line: '', ouPct: '', edge: null,
+    league: m.league, img: '', fired: m.time <= Date.now(), added: Date.now(), tags: [], manual: true });
+  alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render(); toast('Saved to your Bets');
+};
 $('#matchesBtn').onclick = () => setMatches(!$('#matches').classList.contains('open'));
+addEventListener('keydown', e => { if(e.key === 'Escape' && detailIdx >= 0){ e.stopImmediatePropagation(); closeDetail(); } }, true);   // Esc closes the detail sheet first
 addEventListener('keydown', e => { if(e.key === 'Escape' && $('#matches').classList.contains('open')) setMatches(false); });
 $('#betsBtn').onclick = () => setSlide('bets', !$('#bets').classList.contains('open'));
 $('#betsClose').onclick = () => setSlide('bets', false);
