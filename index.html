@@ -508,14 +508,17 @@ button.tag{cursor:pointer}
 .md-sets{margin-left:auto;display:flex;gap:6px;align-items:center} .md-sets b{min-width:14px;text-align:right;color:inherit} .md-sets i{min-width:20px;padding:2px 4px;border-radius:5px;background:rgba(255,255,255,.07);text-align:center;font:600 12px var(--sans);font-style:normal;color:#6b7385} .md-sets i.sw{background:rgba(255,255,255,.17);color:#fff;font-weight:700}
 .md-more{display:block;width:100%;padding:12px;border:none;border-top:1px solid rgba(255,255,255,.07);background:none;color:var(--gold);font:700 13px var(--sans);cursor:pointer}
 /* Matches filters: under the clock | PNL tab, above the list */
-.mfilters{padding:calc(var(--pltab-h, 48px) + 12px) 24px 8px}
-.mf-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.mfilters{padding:6px 24px 8px}
+.mf-top{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 12px;min-height:calc(var(--pltab-h, 48px) - 6px)}   /* as tall as the clock | PNL tab, so the Filters panel opens below it */
+html.tab-left:not(.phone) .mf-top{padding-left:calc(var(--pltab-w, 0px) + 12px)}
+html.tab-right:not(.phone) .mf-top{padding-right:calc(var(--pltab-w, 0px) + 12px)}
+.mf-sf{display:flex;margin-left:auto}
 .mf-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
 .mf-chip{padding:7px 14px;border-radius:999px;border:none;background:rgba(255,255,255,.09);color:#aeb5c2;font:700 12px var(--sans);cursor:pointer} .mf-chip[aria-pressed="true"]{background:#d6b04a;color:#17130a}
-.mf-search{flex:1 1 150px;max-width:230px;margin-left:auto;padding:7px 12px 7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#fff;font:500 12px var(--sans);outline:none} .mf-search::placeholder{color:#8a94a6}
-.mf-fbtn{display:inline-flex;align-items:center;gap:7px;background:#d6b04a;color:#17130a} .mf-fbtn[aria-pressed="true"]{box-shadow:0 0 0 2px rgba(214,176,74,.35)}
+.mf-search{flex:0 1 220px;min-width:110px;padding:7px 12px 7px 15px;border-radius:999px 0 0 999px;border:1px solid rgba(255,255,255,.14);border-right:none;background:rgba(255,255,255,.05);color:#fff;font:500 12px var(--sans);outline:none} .mf-search::placeholder{color:#8a94a6}
+.mf-fbtn{display:inline-flex;align-items:center;gap:7px;border-radius:0 999px 999px 0;background:#d6b04a;color:#17130a} .mf-fbtn[aria-pressed="true"]{box-shadow:0 0 0 2px rgba(214,176,74,.35)}
 .mf-fbtn i{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:rgba(23,19,10,.25);font:700 11px/18px var(--sans);font-style:normal;text-align:center} .mf-fbtn i[hidden]{display:none}
-.mf-panel{margin-top:10px;padding:14px 16px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)} .mf-panel[hidden]{display:none}
+.mf-panel{margin-top:4px;padding:14px 16px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)} .mf-panel[hidden]{display:none}
 .mf-panel small{display:block;font:700 10px var(--sans);letter-spacing:.08em;color:#8a94a6;text-transform:uppercase}
 .mf-lh{display:flex;justify-content:space-between;align-items:baseline} .mf-lh b{font:700 15px var(--sans);color:#fff}
 .mf-line{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin:8px 0 14px} .mf-line small{font:600 10px var(--sans);color:#6b7385;letter-spacing:0}
@@ -531,7 +534,7 @@ html.phone .fullslide .mdetail{top:0;width:100%} html.phone .mdetail header{padd
 .chat.fs-open .log,.chat.fs-open .composer{opacity:0;pointer-events:none;visibility:hidden;transition:margin-right .25s,opacity .2s,visibility 0s .2s}
 @media (prefers-reduced-motion:reduce){.fullslide{transition:none}}
 html.phone .fullslide .fs-body{padding:8px 14px 14px}
-html.phone .mfilters{padding:calc(var(--top-h) + 10px) 14px 6px} html.phone .mf-search{max-width:none;margin-left:0}
+html.phone .mfilters{padding:calc(var(--top-h) + 10px) 14px 6px} html.phone .mf-sf{margin-left:0;flex:1 1 100%} html.phone .mf-search{flex:1 1 auto;max-width:none}
 html.phone .fullslide .mrow{grid-template-columns:1fr 1fr;justify-content:normal;padding:12px 6px}
 html.phone .fullslide .mpts,html.phone .fullslide .medge{display:none}
 html.phone .fullslide .mtime{grid-column:2;grid-row:1;text-align:right}
@@ -2827,7 +2830,7 @@ function plSettings(){
   $('#barMoney').setAttribute('aria-checked', !inDollars());   // on = units
   plSize(plPrefs.size || 130);
   const pos = plPrefs.pos === 'right' ? 'right' : 'left'; $('#plPos').value = pos;
-  $('#plTab').classList.toggle('pos-right', pos === 'right');
+  $('#plTab').classList.toggle('pos-right', pos === 'right'); document.documentElement.classList.toggle('tab-right', pos === 'right'); document.documentElement.classList.toggle('tab-left', pos !== 'right');
   setTimeout(() => { try{ layoutSlides(); markLogScroll(); }catch(e){} }, 300);   // after it moves
   tickTracker();
 }
@@ -2936,9 +2939,14 @@ function setSlide(key, open){
   if(key !== 'friends' && typeof renderFriends === 'function') renderFriends();   // keep the friend dropdown's highlighted items in step
 }
 let fadeTimer = null;
+function measureTab(){
+  const tab = $('#plTab'), on = !isPhone() && !tab.hidden, inn = document.querySelector('.pltab-in'), root = document.documentElement.style;
+  root.setProperty('--pltab-h', (on ? inn.offsetHeight : 0) + 'px'); root.setProperty('--pltab-w', (on ? inn.offsetWidth : 0) + 'px');
+}
+try{ new ResizeObserver(measureTab).observe(document.querySelector('.pltab-in')); }catch(e){}   // the tab grows and shrinks with its numbers
 function layoutSlides(){
   const desk = !isPhone(), tab = $('#plTab'), n = slideOrder.length;
-  document.documentElement.style.setProperty('--pltab-h', (desk && !tab.hidden ? $('.pltab-in').offsetHeight : 0) + 'px');   // the Matches panel starts below the tab
+  measureTab();   // the Matches panel and its top bar work around the tab
   // Computers: the bar runs across the top and the time | PNL tab sits at the chat's top left, so panels fill from the
   // right up to that tab. Phones: the old top-left tab rule.
   const chatR = innerWidth, topR = desk ? 0 : $('#top').getBoundingClientRect().right;
@@ -3061,7 +3069,8 @@ function buildFilters(){
   search.oninput = () => { mf.q = search.value.trim(); mfDraw(); };
   const fbtn = el('button', 'mf-chip mf-fbtn', 'Filters'); fbtn.type = 'button'; fbtn.setAttribute('aria-expanded', 'false'); const badge = el('i', '', ''); fbtn.appendChild(badge);
   fbtn.onclick = () => { mfOpen = !mfOpen; mfPaint(); };
-  top.append(leagues, search, fbtn); box.appendChild(top);
+  const sf = el('div', 'mf-sf'); sf.append(search, fbtn);   // the search box and the Filters button are one joined control
+  top.append(leagues, sf); box.appendChild(top);
   // the Filters panel
   const panel = el('div', 'mf-panel'); box.appendChild(panel);
   const lineHead = el('div', 'mf-lh'), val = el('b', '', ''); lineHead.append(el('small', '', 'Over / under line'), val);
