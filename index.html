@@ -508,14 +508,20 @@ button.tag{cursor:pointer}
 .md-sets{margin-left:auto;display:flex;gap:6px;align-items:center} .md-sets b{min-width:14px;text-align:right;color:inherit} .md-sets i{min-width:20px;padding:2px 4px;border-radius:5px;background:rgba(255,255,255,.07);text-align:center;font:600 12px var(--sans);font-style:normal;color:#6b7385} .md-sets i.sw{background:rgba(255,255,255,.17);color:#fff;font-weight:700}
 .md-more{display:block;width:100%;padding:12px;border:none;border-top:1px solid rgba(255,255,255,.07);background:none;color:var(--gold);font:700 13px var(--sans);cursor:pointer}
 /* Matches filters: under the clock | PNL tab, above the list */
-.mfilters{display:flex;flex-wrap:wrap;gap:12px 30px;align-items:flex-end;padding:calc(var(--pltab-h, 48px) + 12px) 24px 6px}
-.mf-g{display:flex;flex-direction:column;gap:7px;min-width:0} .mf-g > small{font:700 10px var(--sans);letter-spacing:.08em;color:#8a94a6;text-transform:uppercase}
+.mfilters{padding:calc(var(--pltab-h, 48px) + 12px) 24px 8px}
+.mf-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
 .mf-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
-.mf-chip{padding:6px 13px;border-radius:999px;border:none;background:rgba(255,255,255,.09);color:#aeb5c2;font:700 12px var(--sans);cursor:pointer} .mf-chip[aria-pressed="true"]{background:#d6b04a;color:#17130a}
+.mf-chip{padding:7px 14px;border-radius:999px;border:none;background:rgba(255,255,255,.09);color:#aeb5c2;font:700 12px var(--sans);cursor:pointer} .mf-chip[aria-pressed="true"]{background:#d6b04a;color:#17130a}
+.mf-search{flex:1 1 150px;max-width:230px;margin-left:auto;padding:7px 12px 7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#fff;font:500 12px var(--sans);outline:none} .mf-search::placeholder{color:#8a94a6}
+.mf-fbtn{display:inline-flex;align-items:center;gap:7px;background:#d6b04a;color:#17130a} .mf-fbtn[aria-pressed="true"]{box-shadow:0 0 0 2px rgba(214,176,74,.35)}
+.mf-fbtn i{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:rgba(23,19,10,.25);font:700 11px/18px var(--sans);font-style:normal;text-align:center} .mf-fbtn i[hidden]{display:none}
+.mf-panel{margin-top:10px;padding:14px 16px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)} .mf-panel[hidden]{display:none}
+.mf-panel small{display:block;font:700 10px var(--sans);letter-spacing:.08em;color:#8a94a6;text-transform:uppercase}
+.mf-lh{display:flex;justify-content:space-between;align-items:baseline} .mf-lh b{font:700 15px var(--sans);color:#fff}
+.mf-line{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin:8px 0 14px} .mf-line small{font:600 10px var(--sans);color:#6b7385;letter-spacing:0}
+.mf-panel > small:nth-of-type(2){margin-bottom:8px}
 .mf-pill{padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.14);color:#aeb5c2;font:600 11px var(--sans)} .mf-pill[hidden]{display:none}
 .mf-reset{border:none;background:none;color:#d6b04a;font:700 12px var(--sans);cursor:pointer;padding:4px 2px}
-.mf-line{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;min-width:260px} .mf-line small{font:600 10px var(--sans);color:#6b7385} .mf-line b{font:700 14px var(--sans);color:#fff;margin-left:4px}
-.mf-g.line{flex:1 1 280px}
 .fullslide .mrow{cursor:pointer}
 html:not(.phone) .fullslide .mdetail{top:var(--pltab-h, 48px)}   /* the sheet opens below the clock | PNL tab (on either side), not under it */
 html:not(.phone) .mdetail header{padding-top:14px}
@@ -525,7 +531,7 @@ html.phone .fullslide .mdetail{top:0;width:100%} html.phone .mdetail header{padd
 .chat.fs-open .log,.chat.fs-open .composer{opacity:0;pointer-events:none;visibility:hidden;transition:margin-right .25s,opacity .2s,visibility 0s .2s}
 @media (prefers-reduced-motion:reduce){.fullslide{transition:none}}
 html.phone .fullslide .fs-body{padding:8px 14px 14px}
-html.phone .mfilters{padding:calc(var(--top-h) + 10px) 14px 6px}
+html.phone .mfilters{padding:calc(var(--top-h) + 10px) 14px 6px} html.phone .mf-search{max-width:none;margin-left:0}
 html.phone .fullslide .mrow{grid-template-columns:1fr 1fr;justify-content:normal;padding:12px 6px}
 html.phone .fullslide .mpts,html.phone .fullslide .medge{display:none}
 html.phone .fullslide .mtime{grid-column:2;grid-row:1;text-align:right}
@@ -3037,39 +3043,49 @@ function pumpStats(){
       .then(() => { statActive--; const row = $('#matchesBody') && $('#matchesBody').querySelector(`[data-mid="${m.id}"]`); if(row) fillStats(m, row); if(mf && mf.min) mfDraw(); pumpStats(); });
   }
 }
-/* Matches filters (kept on this device): competitions, a minimum number of H2H meetings, and the O/U line every O/U figure
-   uses (the table and the detail sheet's starting line). */
-const MF_LEAGUES = [['CZECH LIGA PRO', 'Czech Liga Pro'], ['TT CUP', 'TT Cup'], ['TT ELITE', 'TT Elite']], MF_MINS = [10, 20, 30, 50];
-let mf = { off: [], min: 0, line: 74.5, ...(store.get('tt.mfilters', {}) || {}) };
-if(!(mf.line >= 66.5 && mf.line <= 82.5)) mf.line = 74.5;
-const mfSave = () => store.set('tt.mfilters', mf);
+/* Matches filters. The top bar is always visible: competition chips, a player search and a Filters button (with how many filters
+   are on). The Filters button opens the rest: the O/U line every O/U figure uses (the table and the detail sheet's starting
+   line) and a minimum number of H2H meetings. Kept on this device (the search isn't). */
+const MF_LEAGUES = [['CZECH LIGA PRO', 'Czech Liga Pro'], ['TT CUP', 'TT Cup'], ['TT ELITE', 'TT Elite']], MF_MINS = [10, 20, 30, 50], MF_LINE = 74.5;
+let mf = { off: [], min: 0, line: MF_LINE, ...(store.get('tt.mfilters', {}) || {}), q: '' };
+if(!(mf.line >= 66.5 && mf.line <= 82.5)) mf.line = MF_LINE;
+const mfSave = () => store.set('tt.mfilters', { off: mf.off, min: mf.min, line: mf.line });
 const mfDraw = (() => { let raf = 0; return () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(renderMatches); }; })();   // redraw the list (once per frame while dragging)
-let mfPaint = () => {};
+let mfPaint = () => {}, mfOpen = false;
 function buildFilters(){
   const box = $('#mFilters'); box.textContent = '';
   const chip = (txt, on, fn) => { const b = el('button', 'mf-chip', txt); b.type = 'button'; b.setAttribute('aria-pressed', on); b.onclick = fn; return b; };
-  // competitions
-  const g1 = el('div', 'mf-g'), cnt = el('small', '', ''), r1 = el('div', 'mf-row'); g1.append(cnt, r1); box.appendChild(g1);
-  // minimum H2H games
-  const g2 = el('div', 'mf-g'), r2 = el('div', 'mf-row'); g2.append(el('small', '', 'Minimum H2H games'), r2); box.appendChild(g2);
-  // the O/U line
-  const g3 = el('div', 'mf-g line'), r3 = el('div', 'mf-line'), val = el('b', '', ''); box.appendChild(g3);
-  const lab = el('small', '', 'Over / under line'); lab.append(val); lab.style.display = 'flex'; lab.style.justifyContent = 'space-between'; val.style.marginLeft = 'auto';
+  // the top bar
+  const top = el('div', 'mf-top'), leagues = el('div', 'mf-row');
+  const search = el('input', 'mf-search'); search.type = 'search'; search.placeholder = 'Search player'; search.setAttribute('aria-label', 'Search player'); search.autocomplete = 'off';
+  search.oninput = () => { mf.q = search.value.trim(); mfDraw(); };
+  const fbtn = el('button', 'mf-chip mf-fbtn', 'Filters'); fbtn.type = 'button'; fbtn.setAttribute('aria-expanded', 'false'); const badge = el('i', '', ''); fbtn.appendChild(badge);
+  fbtn.onclick = () => { mfOpen = !mfOpen; mfPaint(); };
+  top.append(leagues, search, fbtn); box.appendChild(top);
+  // the Filters panel
+  const panel = el('div', 'mf-panel'); box.appendChild(panel);
+  const lineHead = el('div', 'mf-lh'), val = el('b', '', ''); lineHead.append(el('small', '', 'Over / under line'), val);
   const range = el('input'); range.type = 'range'; range.min = 66; range.max = 82; range.step = 1; range.className = 'md-range';
   range.oninput = () => { mf.line = +range.value + 0.5; mfSave(); mfPaint(); mfDraw(); };
-  r3.append(el('small', '', '66.5'), range, el('small', '', '82.5')); g3.append(lab, r3);
+  const lineRow = el('div', 'mf-line'); lineRow.append(el('small', '', '66.5'), range, el('small', '', '82.5'));
+  const minHead = el('small', '', 'Minimum H2H games'), minRow = el('div', 'mf-row');
+  panel.append(lineHead, lineRow, minHead, minRow);
   mfPaint = () => {
-    r1.textContent = ''; MF_LEAGUES.forEach(([k, label]) => r1.appendChild(chip(label, !mf.off.includes(k), () => { mf.off = mf.off.includes(k) ? mf.off.filter(x => x !== k) : [...mf.off, k]; mfSave(); mfPaint(); mfDraw(); })));
-    r2.textContent = ''; MF_MINS.forEach(n => r2.appendChild(chip(n + '+', mf.min === n, () => { mf.min = mf.min === n ? 0 : n; mfSave(); mfPaint(); mfDraw(); })));
-    const pill = el('span', 'mf-pill', `Min ${mf.min} total`); pill.hidden = !mf.min; r2.appendChild(pill);
-    const reset = el('button', 'mf-reset', 'Reset'); reset.type = 'button'; reset.onclick = () => { mf.off = []; mf.min = 0; mfSave(); mfPaint(); mfDraw(); }; r2.appendChild(reset);
+    leagues.textContent = ''; MF_LEAGUES.forEach(([k, label]) => leagues.appendChild(chip(label, !mf.off.includes(k), () => { mf.off = mf.off.includes(k) ? mf.off.filter(x => x !== k) : [...mf.off, k]; mfSave(); mfPaint(); mfDraw(); })));
+    minRow.textContent = ''; MF_MINS.forEach(n => minRow.appendChild(chip(n + '+', mf.min === n, () => { mf.min = mf.min === n ? 0 : n; mfSave(); mfPaint(); mfDraw(); })));
+    const pill = el('span', 'mf-pill', `Min ${mf.min} total`); pill.hidden = !mf.min; minRow.appendChild(pill);
+    const reset = el('button', 'mf-reset', 'Reset'); reset.type = 'button';
+    reset.onclick = () => { mf.off = []; mf.min = 0; mf.line = MF_LINE; mf.q = ''; search.value = ''; mfSave(); mfPaint(); mfDraw(); }; minRow.appendChild(reset);
     range.value = Math.round(mf.line - 0.5); range.style.setProperty('--fill', ((range.value - 66) / 16 * 100) + '%'); val.textContent = mf.line.toFixed(1);
-    cnt.textContent = `Full schedule · ${mfPaint.count == null ? '…' : mfPaint.count}`;
+    const on = (mf.min ? 1 : 0) + (mf.off.length ? 1 : 0) + (mf.line !== MF_LINE ? 1 : 0);   // filters in use (the search and chips show for themselves)
+    badge.textContent = on || ''; badge.hidden = !on;
+    fbtn.setAttribute('aria-expanded', mfOpen); fbtn.setAttribute('aria-pressed', mfOpen); panel.hidden = !mfOpen;
   };
   mfPaint();
 }
 const mfPass = m => {
   if(mf.off.includes(m.league)) return false;
+  if(mf.q && !`${m.home} ${m.away}`.toLowerCase().includes(mf.q.toLowerCase())) return false;
   if(mf.min){ const st = matchStats.get(m.id); if(!st || st === 'x' || !st.h2h || st.h2h.n < mf.min) return false; }
   return true;
 };
@@ -3079,10 +3095,9 @@ function renderMatches(){
   const keep = box.scrollTop, token = ++matchesRender;   // a newer render cancels an older one still filling in
   box.textContent = '';
   const now = Date.now(), list = ((matchesData && matchesData.matches) || []).filter(m => m.time > now - 5 * 60e3).filter(mfPass);
-  mfPaint.count = list.length; mfPaint();
   if(matchesErr) box.appendChild(el('div', 'empty matcherr', matchesErr));
   if(!matchesData){ if(!matchesErr) box.appendChild(el('div', 'empty', 'Loading matches…')); return; }
-  if(!list.length){ box.appendChild(el('div', 'empty', (matchesData.matches || []).length ? 'No matches fit these filters. Press Reset.' : 'No upcoming matches in TT Elite, Czech Liga Pro or TT Cup right now.')); return; }
+  if(!list.length){ box.appendChild(el('div', 'empty', (matchesData.matches || []).length ? 'No matches fit these filters. Open Filters and press Reset.' : 'No upcoming matches in TT Elite, Czech Liga Pro or TT Cup right now.')); return; }
   if(detailIdx >= 0){ const cur = detailList[detailIdx]; detailList = list; detailIdx = cur ? list.findIndex(x => x.id === cur.id) : -1; if(detailIdx < 0) closeDetail(); }
   else detailList = list;
   let day = '', i = 0;
