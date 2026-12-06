@@ -451,37 +451,34 @@ button.tag{cursor:pointer}
 .fullslide.open{transform:none;visibility:visible;transition:transform .3s ease,visibility 0s,margin-right .25s}
 .main.pnl-open .fullslide{margin-right:var(--pnl-w,0px)}
 .fullslide .fs-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.fullslide .mline{display:flex;align-items:center;gap:8px;padding-right:24px;font:700 10px var(--sans);letter-spacing:.07em;color:var(--muted);text-transform:uppercase}
-.fullslide .mline input{width:74px;height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font:700 14px var(--sans);text-align:center}
 .fullslide h3{margin:0;padding:10px 24px 18px;font:600 20px var(--cond)}   /* the title sits at the bottom left, where the message box is */
 .fullslide .fs-body{flex:1;overflow:auto;padding:62px 24px 16px}
 .fullslide .mday{margin:14px 0 6px;font:600 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mgold)}
-.fullslide .mrow{display:grid;grid-template-columns:minmax(0,1fr) 84px minmax(0,1.3fr);align-items:center;gap:14px;padding:12px 8px;border-bottom:1px solid var(--line);transition:background .15s}
+.fullslide .mrow{display:grid;grid-template-columns:minmax(120px,1.5fr) 78px 76px minmax(104px,1fr) minmax(112px,1.1fr);align-items:center;gap:10px 14px;padding:12px 8px;border-bottom:1px solid var(--line);transition:background .15s}
 .fullslide .mrow:hover{background:rgba(255,255,255,.04)}
-.fullslide .mnames{display:flex;flex-direction:column;gap:5px;min-width:0}
-.fullslide .mp{display:flex;align-items:center;gap:8px;min-width:0}
-.fullslide .mnames b{font:700 15px var(--sans);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fullslide .mvs{display:flex;align-items:center;gap:8px;font:700 10px var(--sans);letter-spacing:.12em;color:var(--muted)}
-.fullslide .mvs::before,.fullslide .mvs::after{content:"";height:1px;background:var(--line);flex:1}
-.fullslide .mvs::before{max-width:60px}
-.fullslide .mleague{align-self:flex-start;margin-top:3px;padding:2px 9px;border-radius:6px;background:color-mix(in srgb,var(--lc,#9aa0a8) 16%,transparent);border:1px solid color-mix(in srgb,var(--lc,#9aa0a8) 35%,transparent);color:var(--lc,#9aa0a8);font:700 11px var(--sans);letter-spacing:.05em}
-.fullslide .mleague[data-l="TT ELITE"]{--lc:#4ade80} .fullslide .mleague[data-l="CZECH LIGA PRO"]{--lc:#60a5fa} .fullslide .mleague[data-l="TT CUP"]{--lc:#e8c547}
-.fullslide .mtime{font:700 19px var(--cond);color:#fff;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.02em}
-.fullslide .mstats{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);grid-auto-columns:max-content;justify-content:start;gap:4px 18px;font:700 14px var(--sans);font-variant-numeric:tabular-nums}
-.fullslide .mstat .k{display:inline-block;min-width:42px;margin-right:4px;font:700 10px var(--sans);letter-spacing:.07em;color:var(--muted)}
-.fullslide .mstat .v{color:#b4bac2} .fullslide .mstat .v.up{color:var(--mgreen)} .fullslide .mstat .v.down{color:var(--mred)}
-.fullslide .mdim{color:var(--muted);font-weight:500}
-.fullslide .mnoh{color:var(--mred);font:italic 500 12px var(--sans)}
+.fullslide .mnames{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fullslide .mnames b{font:700 14px var(--sans);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fullslide .mleague{align-self:flex-start;margin-top:5px;padding:2px 8px;border-radius:5px;background:rgba(255,255,255,.07);color:#9aa3b2;font:700 10px var(--sans);letter-spacing:.05em}
+.fullslide .mleague[data-l="TT ELITE"]{background:color-mix(in srgb,#4ade80 14%,transparent);color:#4ade80} .fullslide .mleague[data-l="CZECH LIGA PRO"]{background:color-mix(in srgb,#60a5fa 16%,transparent);color:#7ab4fb} .fullslide .mleague[data-l="TT CUP"]{background:color-mix(in srgb,#e8c547 14%,transparent);color:#e8c547}
+.fullslide .mtime{font:700 16px var(--cond);color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.fullslide .mpts{line-height:1.2} .fullslide .mpts b{font:700 20px var(--cond);color:#fff} .fullslide .mpts .u{font:500 12px var(--sans);color:#8a94a6} .fullslide .mpts .d{font:500 11px var(--sans);color:#6b7385;margin-top:1px}
+.fullslide .mc1,.fullslide .mc2{display:flex;flex-direction:column;gap:3px;font:700 12px var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fullslide .mstat .k{display:inline-block;min-width:44px;font:700 10px var(--sans);letter-spacing:.05em;color:#8a94a6}
+.fullslide .mstat .v{color:#fff} .fullslide .mstat .v.amber{color:#f2a93b} .fullslide .mstat .v.up{color:#34d86f} .fullslide .mstat .v.down{color:#ff5d5d} .fullslide .mstat .v.dim{color:#8a94a6;font-weight:600}
+.fullslide .mdim{color:#8a94a6;font-weight:500}
+.fullslide .mnoh{color:#ff5d5d;font:italic 500 12px var(--sans)}
 .fullslide .matcherr{color:var(--mred)}
 .chat .log,.chat .composer{transition:margin-right .25s,opacity .2s}
 .chat.fs-open .log,.chat.fs-open .composer{opacity:0;pointer-events:none;visibility:hidden;transition:margin-right .25s,opacity .2s,visibility 0s .2s}
 @media (prefers-reduced-motion:reduce){.fullslide{transition:none}}
 html.phone .fullslide .fs-body{padding:calc(var(--top-h) + 14px) 14px 14px}
-html.phone .fullslide .mrow{grid-template-columns:1fr auto}
-html.phone .fullslide .mstats{grid-column:1/-1}
+html.phone .fullslide .mrow{grid-template-columns:1fr 1fr}
+html.phone .fullslide .mpts{display:none}
+html.phone .fullslide .mtime{grid-column:2;grid-row:1;text-align:right}
+html.phone .fullslide .mnames{grid-column:1;grid-row:1}
+html.phone .fullslide .mc1{grid-column:1;grid-row:2} html.phone .fullslide .mc2{grid-column:2;grid-row:2}
 html.phone .fullslide h3{padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
-html.phone .fullslide .mline{padding-right:14px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
-html.phone .main.pnl-open .fullslide{margin-right:0}
+html.phone html.phone .main.pnl-open .fullslide{margin-right:0}
 .pnl .hsum{color:var(--muted);font-size:13px}
 .histlist{display:flex;flex-direction:column;gap:10px}
 /* Friends + profiles */
@@ -865,8 +862,7 @@ html.phone .alpha-note{display:inline}
     <div class="chatbg" aria-hidden="true"></div>
     <section class="fullslide" id="matches" aria-labelledby="matchesTitle" aria-hidden="true">
       <div class="fs-body" id="matchesBody"><div class="empty">Matches will show here.</div></div>
-      <div class="fs-foot"><h3 id="matchesTitle">Matches</h3>
-        <label class="mline" title="Total match points that O/U counts overs and unders against"><span>O/U line</span><input id="mLine" type="number" min="1" step="0.5" inputmode="decimal"></label></div>
+      <div class="fs-foot"><h3 id="matchesTitle">Matches</h3></div>
     </section>
     <button class="keycta" id="keyCta" hidden>Gemini settings: add your API key</button>
     <div class="pltab" id="plTab"><div class="pltab-in">
@@ -2907,42 +2903,61 @@ function setMatches(open){
    Each row's stats (/stats: the last 10 meetings and each player's last 10 results) load a few at a time and fill in. */
 let matchesData = null, matchesErr = '', matchesTimer = null;
 const matchStats = new Map();   // match id → stats, or null while loading / 'x' if unavailable
-const shortName = n => { const t = String(n || '').trim().split(/\s+/); if(t.length < 2 || /^[A-Za-z]\.?$/.test(t[t.length - 1])) return String(n || '').trim();
-  return `${t.slice(1).join(' ')} ${t[0][0]}.`; };   // "Michal Malachowski" → "Malachowski M."
+/* Opening Matches: the last list is shown straight away from this browser's memory (if it's under 6 hours old) and then refreshed.
+   One request to the Worker's /board brings every match with its stats; an older Worker without it falls back to /matches plus
+   one /stats request per match. */
+const BOARD_KEEP = 6 * 3600e3;
+function useBoard(j){
+  matchesData = j;
+  (j.matches || []).forEach(m => { if(m.h2h) matchStats.set(m.id, { ok: true, h2h: m.h2h }); });   // stats that came with the list need no extra request
+}
 async function loadMatches(){
   if(!PUSH_SERVER){ matchesErr = 'No server address is set up yet.'; return renderMatches(); }
-  if(!matchesData) renderMatches();
+  if(!matchesData){
+    const c = store.get('tt.board', null);
+    if(c && c.data && Date.now() - c.at < BOARD_KEEP){ useBoard(c.data); renderMatches(); }
+    else renderMatches();
+  }
   try{
-    const r = await fetch(pushBase() + '/matches'), j = await r.json().catch(() => null);
+    let r = await fetch(pushBase() + '/board'), j = await r.json().catch(() => null);
+    if(!r.ok || !j || !j.ok){ if(r.status === 404 || (j && j.error === 'not found')){ r = await fetch(pushBase() + '/matches'); j = await r.json().catch(() => null); } }
     if(!r.ok || !j || !j.ok) throw new Error((j && j.error) || `The server answered ${r.status}`);
-    matchesData = j; matchesErr = '';
-  }catch(e){ matchesErr = e.message || 'Couldn\'t load the matches'; }
+    useBoard(j); matchesErr = '';
+    try{ if(j.withStats) store.set('tt.board', { at: Date.now(), data: j }); }catch(e){}
+  }catch(e){ matchesErr = matchesData ? '' : (e.message || 'Couldn\'t load the matches'); }
   renderMatches();
 }
-const mLine = () => { const v = +store.get('tt.mLine', 75.5); return v > 0 ? v : 75.5; };   // the O/U line (total match points), on this device
+const dmy = t => { const d = new Date(t * 1000); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; };
 function fillStats(m, row){
-  const st = matchStats.get(m.id), box = row.querySelector('.mstats'); box.textContent = '';
-  if(!st){ box.appendChild(el('span', 'mdim', st === null ? 'Loading stats…' : '')); return; }
-  if(st === 'x'){ box.appendChild(el('span', 'mdim', 'Stats unavailable')); return; }
-  const h = st.h2h, p100 = n => Math.round(100 * n / h.n), pct = n => h.n ? p100(n) + '%' : '—';
-  if(!h.n) box.appendChild(el('span', 'mnoh', 'No H2H found'));
-  else{
-    // everything is grey; a share above 60% is green, and O/U below 40% is red
-    const hi = p => p > 60 ? 'up' : '';
-    const stat = (k, v, cls, tip) => { const x = el('span', 'mstat'); const val = el('span', 'v ' + (cls || ''), v); if(tip) x.title = tip; x.append(el('span', 'k', k), val); box.appendChild(x); };
-    stat('H2H', h.capped ? h.n + '+' : String(h.n), '', h.capped ? `${h.n} meetings found in the latest 2000 matches; there may be older ones` : `${h.n} meetings found`);
-    stat('SWEEP', pct(h.sweep), hi(p100(h.sweep)));
-    if(h.sets){   // per-set stats from the meetings' set scores: sets with over 18.5 points in total, and overtime sets (past 11)
-      const o = Math.round(100 * h.over185 / h.sets), t = Math.round(100 * h.ot / h.sets);
-      stat('O18.5', o + '%', hi(o), `${h.over185} of ${h.sets} sets had more than 18.5 points`);
-      stat('OT', `${(h.ot / h.n).toFixed(1)} · ${t}%`, hi(t), `${h.ot} overtime sets in ${h.n} meetings: ${(h.ot / h.n).toFixed(1)} per match, ${t}% of sets`);
-    }
-    // O/U: meetings whose total points went over / under the line, and the share that went over
-    const line = mLine(), tot = (h.totals || []).filter(t => t != null), ov = tot.filter(t => t > line).length, un = tot.length - ov;
-    if(tot.length){ const p = Math.round(100 * ov / tot.length); stat('O/U', `${ov}/${un} · ${p}%`, p > 60 ? 'up' : p < 40 ? 'down' : '', `Total points over / under ${line} in ${tot.length} of the ${h.n} meetings`); }
-    else stat('O/U', '—', '', 'No point totals for these meetings');
-    stat('5-SET', pct(h.full), hi(p100(h.full)));
+  const st = matchStats.get(m.id), c1 = row.querySelector('.mc1'), c2 = row.querySelector('.mc2'), pts = row.querySelector('.mpts');
+  [c1, c2, pts].forEach(x => x.textContent = '');
+  if(!st){ if(st === null) c1.appendChild(el('span', 'mdim', 'Loading stats…')); return; }
+  if(st === 'x'){ c1.appendChild(el('span', 'mdim', 'Stats unavailable')); return; }
+  const h = st.h2h;
+  if(!h.n){ c1.appendChild(el('span', 'mnoh', 'No H2H found')); return; }
+  const p = n => Math.round(100 * n / h.n), stat = (box, k, v, cls, tip) => {
+    const x = el('div', 'mstat'), val = el('span', 'v ' + (cls || ''), v); if(tip) x.title = tip; x.append(el('span', 'k', k), val); box.appendChild(x); return val; };
+  // colours as in the reference: orange H2H and OT; a share is green from 60%, red when very low; sweep and 5-set stay white
+  const share = (v, low) => v >= 60 ? 'up' : v < low ? 'down' : '';
+  stat(c1, 'H2H', h.capped ? h.n + '+' : String(h.n), 'amber', h.capped ? `${h.n} meetings found; the history may still be filling` : `${h.n} meetings`);
+  stat(c1, 'SWEEP', p(h.sweep) + '%');
+  if(h.sets){   // from the meetings' set scores: sets with over 18.5 points, and overtime sets (past 11)
+    const o = Math.round(100 * h.over185 / h.sets), t = Math.round(100 * h.ot / h.sets);
+    stat(c1, 'O18.5', o + '%', share(o, 40), `${h.over185} of ${h.sets} sets had more than 18.5 points`);
+    stat(c1, 'OT', `${(h.ot / h.n).toFixed(1)} · ${t}%`, 'amber', `${h.ot} overtime sets in ${h.n} meetings`);
   }
+  // O/U against the pair's own line: their average total points (rounded down) + 0.5
+  let o = h.ou;   // { line, over, n } from the server; older Workers send every meeting's points instead
+  if(!o){ const tot = (h.totals || []).filter(t => t != null); if(tot.length){ const line = Math.floor(tot.reduce((a, b) => a + b, 0) / tot.length) + 0.5; o = { line, over: tot.filter(t => t > line).length, n: tot.length }; } }
+  if(o){
+    const line = o.line, ov = o.over, op = Math.round(100 * ov / o.n);
+    const ou = el('div', 'mstat'); ou.title = `Meetings over / under their average total of ${line} points`;
+    ou.append(el('span', 'k', 'O/U'), el('span', 'v', `${ov}/${o.n - ov} · `), el('span', 'v ' + (op >= 60 ? 'up' : op < 50 ? 'down' : ''), op + '%')); c2.appendChild(ou);
+    stat(c2, 'LINE', String(line), 'dim');
+    if(h.lastT){ const b = el('b', '', String(h.lastTotal)); pts.append(b, el('span', 'u', ' pts'), el('div', 'd', dmy(h.lastT))); pts.title = 'Total points of their latest meeting'; }
+  } else stat(c2, 'O/U', '—', 'dim');
+  stat(c2, 'SPLIT', p(h.split != null ? h.split : h.n - h.sweep) + '%', share(p(h.split != null ? h.split : h.n - h.sweep), 0), 'Matches where both players won a set');
+  stat(c2, '5-SET', p(h.full) + '%', '', 'Matches that went the distance');
 }
 let statQueue = [], statActive = 0;   // (&v=3 on /stats: skips answers an older Worker let the browser keep for an hour)
 function pumpStats(){
@@ -2952,34 +2967,38 @@ function pumpStats(){
       .then(() => { statActive--; const row = $('#matchesBody') && $('#matchesBody').querySelector(`[data-mid="${m.id}"]`); if(row) fillStats(m, row); pumpStats(); });
   }
 }
+let matchesRender = 0;
 function renderMatches(){
   const box = $('#matchesBody'); if(!box) return;
+  const keep = box.scrollTop, token = ++matchesRender;   // a newer render cancels an older one still filling in
   box.textContent = '';
   const now = Date.now(), list = ((matchesData && matchesData.matches) || []).filter(m => m.time > now - 5 * 60e3);
   if(matchesErr) box.appendChild(el('div', 'empty matcherr', matchesErr));
   if(!matchesData){ if(!matchesErr) box.appendChild(el('div', 'empty', 'Loading matches…')); return; }
   if(!list.length){ box.appendChild(el('div', 'empty', 'No upcoming matches in TT Elite, Czech Liga Pro or TT Cup right now.')); return; }
-  let day = '';
-  for(const m of list){
+  let day = '', i = 0;
+  const addRow = m => {
     const d = fmtDay(m.time);
     if(d !== day){ day = d; box.appendChild(el('h4', 'mday', d)); }
     const row = el('div', 'mrow'); row.dataset.mid = m.id;
-    const names = el('div', 'mnames'), p1 = el('div', 'mp'), p2 = el('div', 'mp');
-    p1.appendChild(el('b', '', shortName(m.home))); p2.appendChild(el('b', '', shortName(m.away)));
-    const lg = el('span', 'mleague', m.league); lg.dataset.l = m.league;
-    names.append(p1, el('span', 'mvs', 'VS'), p2, lg);
-    row.append(names, el('div', 'mtime', fmtTime(m.time)), el('div', 'mstats'));
+    const names = el('div', 'mnames'), lg = el('span', 'mleague', m.league); lg.dataset.l = m.league;
+    names.append(el('b', '', m.home), el('b', '', m.away), lg);
+    row.append(names, el('div', 'mtime', fmtTime(m.time)), el('div', 'mpts'), el('div', 'mc1'), el('div', 'mc2'));
     box.appendChild(row);
     if(m.hid && m.aid){
       if(!matchStats.has(m.id)){ matchStats.set(m.id, null); statQueue.push(m); }
       fillStats(m, row);
     }
-  }
+  };
+  // A long list is drawn in pieces: the first rows at once (so the panel opens straight away), the rest right after.
+  // When you were already scrolled down (a refresh), everything is drawn at once so your place is kept.
+  const FIRST = 60, CHUNK = 60, upto = n => { while(i < list.length && i < n) addRow(list[i++]); };
+  upto(keep > 0 ? list.length : FIRST);
+  if(keep > 0) box.scrollTop = keep;
+  const more = () => { if(token !== matchesRender) return; upto(i + CHUNK); pumpStats(); if(i < list.length) setTimeout(more, 0); };
+  if(i < list.length) setTimeout(more, 16);
   pumpStats();
 }
-$('#mLine').value = mLine();
-$('#mLine').onchange = e => { const v = +e.target.value; if(v > 0) store.set('tt.mLine', v); e.target.value = mLine(); renderMatches(); };
-$('#mLine').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); e.target.blur(); } };
 $('#matchesBtn').onclick = () => setMatches(!$('#matches').classList.contains('open'));
 addEventListener('keydown', e => { if(e.key === 'Escape' && $('#matches').classList.contains('open')) setMatches(false); });
 $('#betsBtn').onclick = () => setSlide('bets', !$('#bets').classList.contains('open'));
