@@ -452,7 +452,7 @@ button.tag{cursor:pointer}
 .main.pnl-open .fullslide{margin-right:var(--pnl-w,0px)}
 .fullslide .fs-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .fullslide h3{margin:0;padding:10px 24px 18px;font:600 20px var(--cond)}   /* the title sits at the bottom left, where the message box is */
-.fullslide .fs-body{flex:1;overflow:auto;padding:62px 24px 16px}
+.fullslide .fs-body{flex:1;overflow:auto;padding:calc(var(--pltab-h, 48px) + 16px) 24px 16px}   /* starts below the clock | PNL tab, whatever size it is set to */
 .fullslide .mday{margin:10px 0 4px;font:600 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mgold)}
 .fullslide .mrow{display:grid;grid-template-columns:200px 64px 70px 128px 132px 64px;justify-content:start;align-items:center;gap:6px 12px;padding:9px 6px;border-bottom:1px solid var(--line);transition:background .15s}
 .fullslide .mrow:hover{background:rgba(255,255,255,.04)}
@@ -475,7 +475,7 @@ button.tag{cursor:pointer}
 /* Match detail sheet */
 .fullslide .mdetail{position:absolute;top:0;bottom:0;right:0;width:min(520px,100%);z-index:2;display:flex;flex-direction:column;background:#0b0d10;border-left:1px solid rgba(255,255,255,.1);box-shadow:-12px 0 32px rgba(0,0,0,.5);transform:translateX(104%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s;--gold:#d6b04a}
 .fullslide .mdetail.open{transform:none;visibility:visible;transition:transform .25s ease,visibility 0s}
-.mdetail header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:62px 16px 8px}
+.mdetail header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:calc(var(--pltab-h, 48px) + 14px) 16px 8px}
 .mdetail h4{margin:0;font:700 17px var(--sans);color:#fff} .mdetail h4 .vs{color:#6b7385;font-weight:500}
 .md-meta{display:flex;align-items:center;gap:8px;margin-top:5px;font:600 11px var(--sans)} .md-lg{padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.09);color:#aeb5c2} .md-live{color:#34d86f} .md-live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#34d86f;margin-right:5px} .md-start{color:#8a94a6}
 .md-nav{display:flex;gap:6px} .md-nav button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#fff;font:500 18px/1 var(--sans);cursor:pointer} .md-nav button:disabled{opacity:.3;cursor:default}
@@ -508,6 +508,8 @@ button.tag{cursor:pointer}
 .md-sets{margin-left:auto;display:flex;gap:6px;align-items:center} .md-sets b{min-width:14px;text-align:right;color:inherit} .md-sets i{min-width:20px;padding:2px 4px;border-radius:5px;background:rgba(255,255,255,.07);text-align:center;font:600 12px var(--sans);font-style:normal;color:#6b7385} .md-sets i.sw{background:rgba(255,255,255,.17);color:#fff;font-weight:700}
 .md-more{display:block;width:100%;padding:12px;border:none;border-top:1px solid rgba(255,255,255,.07);background:none;color:var(--gold);font:700 13px var(--sans);cursor:pointer}
 .fullslide .mrow{cursor:pointer}
+html:not(.phone) .fullslide .mdetail{top:var(--pltab-h, 48px)}   /* the sheet opens below the clock | PNL tab (on either side), not under it */
+html:not(.phone) .mdetail header{padding-top:14px}
 .chat.md-open .keycta{display:none}
 html.phone .fullslide .mdetail{top:0;width:100%} html.phone .mdetail header{padding-top:calc(var(--top-h) + 6px)}
 .chat .log,.chat .composer{transition:margin-right .25s,opacity .2s}
@@ -2919,6 +2921,7 @@ function setSlide(key, open){
 let fadeTimer = null;
 function layoutSlides(){
   const desk = !isPhone(), tab = $('#plTab'), n = slideOrder.length;
+  document.documentElement.style.setProperty('--pltab-h', (desk && !tab.hidden ? $('.pltab-in').offsetHeight : 0) + 'px');   // the Matches panel starts below the tab
   // Computers: the bar runs across the top and the time | PNL tab sits at the chat's top left, so panels fill from the
   // right up to that tab. Phones: the old top-left tab rule.
   const chatR = innerWidth, topR = desk ? 0 : $('#top').getBoundingClientRect().right;
@@ -4281,6 +4284,7 @@ $('#drawer').onclick = e => {
   const b = e.target.closest('[data-go]'); if(!b) return;
   const go = b.dataset.go; setDrawer(false);
   [...slideOrder].filter(k => k !== go).forEach(k => setSlide(k, false));   // phones show one page at a time
+  if(go !== 'matches') setMatches(false);
   if(go === 'chat') return;
   if(go === 'home') return showLanding(true);
   if(go === 'settings') return openModal('#hud');
