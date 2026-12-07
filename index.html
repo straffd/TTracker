@@ -1006,7 +1006,7 @@ html.phone .alpha-note{display:inline}
       <span class="hsum" id="histSum"></span>
       <button class="close" id="histClose" aria-label="Close history">×</button>
     </header>
-    <div class="pnl-body"><div class="histlist" id="histList"></div></div>
+    <div class="pnl-body"><div class="histlist" id="histList"></div><button class="ghost" id="histImport" type="button" style="margin:14px auto;display:block" title="Paste bets (JSON) to add them to your history">Restore bets…</button></div>
   </section>
   <section class="pnl" id="pnl" aria-labelledby="pnlTitle" aria-hidden="true">
     <header>
@@ -2820,6 +2820,25 @@ $('#settleDelete').onclick = () => {
   store.set('tt.histDel', [...new Set([...(store.get('tt.histDel', []) || []), settling.play.id])]);   // deleted on purpose: synced as deleted
   plays = plays.filter(p => p.id !== settling.play.id); closeModal($('#settleModal')); savePlays();
 };
+// Restore bets: paste a JSON list ({ name, league, date:"2026-12-07", time:"14:10", side, result:"cash"|"chalk", odds, units, line, ouPct, tags, bets }) and
+// they are added to the history (a bet already there, same players and time, is skipped).
+function importBets(text){
+  let list; try{ list = JSON.parse(text); }catch(e){ return toast('That isn\'t valid JSON.'); }
+  if(!Array.isArray(list)) return toast('Paste a list of bets.');
+  let n = 0, skipped = 0;
+  for(const b of list){
+    if(!b || !b.name || !b.date || !b.time) continue;
+    const [y, mo, d] = String(b.date).split('-').map(Number), [h, mi] = String(b.time).split(':').map(Number), start = new Date(y, mo - 1, d, h, mi).getTime();
+    if(isNaN(start) || plays.some(x => sameMatch(x.name, x.start, b.name, start))){ skipped++; continue; }
+    const bets = Array.isArray(b.bets) && b.bets.length ? b.bets.map(x => ({ result: x.result, odds: x.odds ?? null, units: x.units || 0, type: x.type || '' })) : null;
+    plays.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: b.name, league: b.league || '', start, side: b.side || '', line: b.line || '', ouPct: b.ouPct || '',
+      edge: b.edge ?? null, tags: b.tags || [], result: b.result === 'cash' ? 'cash' : 'chalk', odds: bets ? null : (b.odds ?? null), units: b.units || 0, ...(bets ? { bets } : {}), settled: start + 40 * 6e4, uv: unitValue() });
+    n++;
+  }
+  plays.sort((a, c) => (c.settled || c.start || 0) - (a.settled || a.start || 0)); savePlays();
+  toast(`${n} bet${n === 1 ? '' : 's'} restored${skipped ? `, ${skipped} already in your history` : ''}.`);
+}
+$('#histImport').onclick = () => { const t = prompt('Paste the bets (JSON) to add to your history:'); if(t && t.trim()) importBets(t.trim()); };
 function renderHistory(){
   if(!$('#hist').classList.contains('open')) return;
   const S = subject(histFor), list = $('#histList'); list.innerHTML = '';
