@@ -468,7 +468,10 @@ button.tag{cursor:pointer}
 .fullslide .mstat .k{display:inline-block;min-width:46px;margin-right:4px;font:700 11px var(--sans);letter-spacing:.03em;color:#6b7385}
 .fullslide .mstat .v{color:#b3b9c4} .fullslide .mstat .v.y{color:#e8c547} .fullslide .mstat .v.up{color:#34d86f} .fullslide .mstat .v.down{color:#ff5d5d} .fullslide .mstat .v.dim{color:#6b7385;font-weight:600}
 .fullslide .medge{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px var(--sans);color:#6b7385}
-.fullslide .medge .bar{display:block;width:48px;height:5px;border-radius:3px;background:rgba(255,255,255,.14)}
+.fullslide .medge .bar{display:block;width:48px;height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+.fullslide .medge .bar u{display:block;height:100%;border-radius:3px;background:#8b93a6;text-decoration:none}
+.fullslide .medge .bar u.y{background:#e3b72f} .fullslide .medge .bar u.g{background:#34d86f}
+.fullslide .medge .ev.y{color:#e3b72f} .fullslide .medge .ev.g{color:#34d86f}
 .fullslide .mdim{color:#8a94a6;font-weight:500}
 .fullslide .mnoh{color:#ff5d5d;font:italic 500 12px var(--sans)}
 .fullslide .matcherr{color:var(--mred)}
@@ -3007,7 +3010,33 @@ async function loadMatches(){
   renderMatches();
 }
 const dmy = t => { const d = new Date(t * 1000); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; };
+// Edge (the rules from the reference site's guide). Direction: Over when more past meetings went over the line, otherwise Under; fewer than 5
+// meetings shows "—". Each signal is scored 0-1 as (rate toward that direction - 50%) x 2, below 0 counting as 0. The edge is the weighted
+// average x 100; a signal with fewer than 5 matches of data is left out and the average uses the rest. Weights: overall O/U 2.5, sample
+// size (meetings / 80, capped at 1) 1.5, last 20 1.5, last 10 1.0, last 5 0.75, sweep rate inverted 0.5, split 0.5, first set over 18.5 0.5, 5-set 0.25.
+function edgeCalc(s){
+  if(!s || !s.n || s.n < 5 || !s.o || !s.o.n) return null;
+  const dirOver = s.o.over * 2 > s.o.n, toward = r => dirOver ? r : 1 - r, sc = r => Math.max(0, (r - 0.5) * 2);
+  const sig = [], add = (name, w, v, note) => { if(v != null) sig.push({ name, w, v, note }); };
+  const win = (name, w, r) => { if(r && r.n >= 5){ const sh = toward(r.over / r.n); add(name, w, sc(sh), `${Math.round(100 * sh)}%`); } };
+  const rate = (name, w, x, n, inv) => { if(n >= 5 && x != null){ const r = x / n, sh = inv ? toward(1 - r) : toward(r); add(name, w, sc(sh), `${Math.round(100 * sh)}%`); } };
+  { const sh = toward(s.o.over / s.o.n); add('Overall O/U', 2.5, sc(sh), `${Math.round(100 * sh)}%`); }
+  add('Sample size', 1.5, Math.min(1, s.n / 80), `${s.n} meetings`);
+  win('Last 20', 1.5, s.r20); win('Last 10', 1.0, s.r10); win('Last 5', 0.75, s.r5);
+  rate('Sweep (inverted)', 0.5, s.sweep, s.n, true); rate('Split', 0.5, s.split, s.splitN || s.n); rate('First set over 18.5', 0.5, s.s1over, s.s1n); rate('5 sets', 0.25, s.full, s.n);
+  const tw = sig.reduce((t, x) => t + x.w, 0), e = Math.round(100 * sig.reduce((t, x) => t + x.w * x.v, 0) / tw);
+  return { e: Math.max(0, Math.min(100, e)), side: dirOver ? 'OVER' : 'UNDER', parts: sig.map(x => `${x.name} ${x.note} (${Math.round(100 * x.v)}, w${x.w})`) };
+}
+function paintEdge(row, ec, tip){
+  const box = row.querySelector('.medge'); if(!box) return;
+  box.textContent = ''; const bar = el('i', 'bar'), fill = el('u'); bar.appendChild(fill);
+  const e = ec ? ec.e : null, cls = e == null ? '' : e >= 70 ? 'g' : e >= 50 ? 'y' : '';
+  box.title = e == null ? (tip || 'Edge needs at least 5 head-to-head matches') : `Edge ${e} (${ec.side}): ` + ec.parts.join(', ');
+  if(e != null){ fill.style.width = Math.max(3, e) + '%'; if(cls) fill.classList.add(cls); }
+  box.append(bar, el('span', 'ev ' + cls, e == null ? '—' : e + '%'));
+}
 function fillStats(m, row){
+  paintEdge(row, null);
   const st = matchStats.get(m.id), c1 = row.querySelector('.mc1'), c2 = row.querySelector('.mc2'), pts = row.querySelector('.mpts');
   [c1, c2, pts].forEach(x => x.textContent = '');
   if(!st){ if(st === null) c1.appendChild(el('span', 'mdim', 'Loading stats…')); return; }
@@ -3039,6 +3068,12 @@ function fillStats(m, row){
     ou.append(el('span', 'k', 'O/U'), el('span', 'v', `${ov}/${o.n - ov} · `), el('span', 'v ' + (op >= 60 ? 'up' : op < 40 ? 'down' : ''), op + '%')); c2.appendChild(ou);
     if(h.lastT){ const b = el('b', '', String(h.lastTotal)); pts.append(b, el('span', 'u', 'pts'), el('div', 'd', dmy(h.lastT))); pts.title = 'Total points of their latest meeting'; }
   } else stat(c2, 'O/U', '—', 'dim');
+  if(o){
+    const li = Math.max(0, Math.min(16, Math.round(L - 66.5))), rw = r => r ? { n: r.n, over: r.c[li] } : null;
+    const ec = h.r20 ? edgeCalc({ n: h.n, o: { n: o.n, over: o.over }, r5: rw(h.r5), r10: rw(h.r10), r20: rw(h.r20), sweep: h.sweep, split: h.split != null ? h.split : null, splitN: h.n,
+      s1over: h.s1 ? h.s1over : null, s1n: h.s1 || 0, full: h.full }) : null;
+    if(ec){ paintEdge(row, ec); m.edge = ec.e; } else paintEdge(row, null, h.r20 ? '' : 'Update the Worker to see the edge');
+  }
   const sp = p(h.split != null ? h.split : h.n - h.sweep);
   stat(c2, 'SPLIT', sp + '%', y(sp, 50), 'Matches where the first two sets were split');
   stat(c2, '5-SET', p(h.full) + '%', y(p(h.full), 35), 'Matches that went the distance');
@@ -3119,7 +3154,7 @@ function renderMatches(){
     const names = el('div', 'mnames'), lg = el('span', 'mleague', m.league); lg.dataset.l = m.league;
     const vs = el('div', 'mvsl'); vs.appendChild(el('span', '', 'VS'));
     names.append(el('b', '', m.home), vs, el('b', '', m.away), lg);
-    const edge = el('div', 'medge'); edge.title = 'Edge: coming later'; edge.append(el('i', 'bar'), el('span', '', '—'));   // placeholder until the edge is worked out
+    const edge = el('div', 'medge'); edge.append(el('i', 'bar'), el('span', '', '—'));   // filled in by fillStats
     row.append(names, el('div', 'mtime', fmtTime(m.time)), el('div', 'mpts'), el('div', 'mc1'), el('div', 'mc2'), edge);
     box.appendChild(row);
     if(m.hid && m.aid){
@@ -3172,6 +3207,14 @@ function renderDetailBody(m, data){
   const secs = {};
   detailPick = { id: m.id, get: () => { const ov = wl.filter(x => mdTotal(x) > st.line).length; return { line: st.line, over: ov, under: ns - ov, n: ns }; } };
   const refresh = (...keys) => keys.forEach(k => secs[k] && secs[k]());
+  const edgeNow = () => {
+    const rw = w => { const r = wl.slice(0, w); return r.length ? { n: r.length, over: r.filter(x => mdTotal(x) > st.line).length } : null; };
+    const spl = wl.filter(x => x.sets.length >= 2 && (x.sets[0][0] > x.sets[0][1]) !== (x.sets[1][0] > x.sets[1][1])).length;
+    const ec = edgeCalc({ n, o: { n: ns, over: wl.filter(x => mdTotal(x) > st.line).length }, r5: rw(5), r10: rw(10), r20: rw(20), sweep: all.filter(x => Math.min(x.x, x.y) === 0).length,
+      split: spl, splitN: ns, s1over: wl.filter(x => x.sets[0][0] + x.sets[0][1] > 18.5).length, s1n: ns, full: all.filter(x => Math.min(x.x, x.y) === Math.max(x.x, x.y) - 1).length });
+    return ec ? `${ec.e}% ${ec.side}` : '—';
+  };
+  secs.edge = () => secs.h2h();
 
   // --- head to head
   const h = mdCard('Head-to-head'); body.appendChild(h);
@@ -3184,14 +3227,14 @@ function renderDetailBody(m, data){
     const wr = el('div', 'md-wr'); const pct = mdPct(st.win ? w2 : w1, n);
     wr.append(el('span', '', `Win rate — ${names[st.win]}`)); const ring = el('span', 'md-ring'); ring.style.setProperty('--rc', pct >= 50 ? '#d6b04a' : '#ff5d5d'); ring.innerHTML = mdSvgRing(pct); wr.appendChild(ring); hc.appendChild(wr);
     const row = (k, v, cls) => { const r = el('div', 'md-row'); r.append(el('span', '', k), el('b', cls || '', v)); hc.appendChild(r); };
-    row('Total Matches', String(n)); row('Last Played', dmy(all[0].t), 'dim'); if(wl[0]) row('Last Match Points', String(mdTotal(wl[0])), 'gold');
+    row('Total Matches', String(n)); row('Edge', edgeNow(), 'gold'); row('Last Played', dmy(all[0].t), 'dim'); if(wl[0]) row('Last Match Points', String(mdTotal(wl[0])), 'gold');
   };
 
   // --- key stats and the line
   const k = mdCard('Key stats — all-time'); body.appendChild(k);
   const lineBox = el('div', 'md-card md-linebox'); k.appendChild(lineBox);
   const lv = el('div', 'md-lv'); lv.append(el('small', '', 'LINE'), el('b', '', ''));
-  const slider = mdSlider(66, 82, Math.round(st.line - 0.5), v => { st.line = v + 0.5; refresh('key', 'roll', 'form', 'set1', 'hist', 'lineTxt'); });
+  const slider = mdSlider(66, 82, Math.round(st.line - 0.5), v => { st.line = v + 0.5; refresh('key', 'roll', 'form', 'edge', 'set1', 'hist', 'lineTxt'); });
   const lo = el('small', '', ''), hi = el('small', '', ''); lo.textContent = (+slider.min + .5).toFixed(1); hi.textContent = (+slider.max + .5).toFixed(1);
   lineBox.append(lv, lo, slider, hi);
   secs.lineTxt = () => { lv.querySelector('b').textContent = st.line.toFixed(1); };
@@ -3325,7 +3368,7 @@ function renderDetailBody(m, data){
     });
     if(st.shown < n){ const more = el('button', 'md-more', 'Show More'); more.type = 'button'; more.onclick = () => { st.shown += 8; secs.hist(); }; hist.appendChild(more); }
   };
-  secs.lineTxt(); refresh('h2h', 'key', 'roll', 'form', 'spread', 'set1', 'hist');
+  secs.lineTxt(); refresh('h2h', 'key', 'roll', 'form', 'edge', 'spread', 'set1', 'hist');
 }
 
 function openDetail(i){
@@ -3361,7 +3404,7 @@ $('#mdSave').onclick = () => {
   }
   const has = pick && pick.n > 0, side = has ? (pick.over >= pick.under ? 'OVER' : 'UNDER') : '';
   const a = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, start: m.time, ring: m.time - lead * 60000, lead,
-    side, line: has ? `${pick.over}/${pick.under}` : '', ouPct: has ? Math.round(100 * pick.over / pick.n) + '%' : '', edge: null,
+    side, line: has ? `${pick.over}/${pick.under}` : '', ouPct: has ? Math.round(100 * pick.over / pick.n) + '%' : '', edge: m.edge != null ? m.edge : null,
     ...(has ? { h2h: pick.n } : {}), league: compName(m.league), img: '', fired: m.time <= Date.now(), added: Date.now(), tags: [], manual: true };
   alarms.push(a); alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
   toast(has ? `Alarm added: ${side} ${pick.line.toFixed(1)} (${a.line} · ${a.ouPct})` : 'Alarm added');
