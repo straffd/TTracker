@@ -483,7 +483,7 @@ button.tag{cursor:pointer}
 .mdetail h4{margin:0;font:700 17px var(--sans);color:#fff} .mdetail h4 .vs{color:#6b7385;font-weight:500}
 .md-meta{display:flex;align-items:center;gap:8px;margin-top:5px;font:600 11px var(--sans)} .md-lg{padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.09);color:#aeb5c2} .md-live{color:#34d86f} .md-live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#34d86f;margin-right:5px} .md-start{color:#8a94a6}
 .md-nav{display:flex;gap:6px} .md-nav button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#fff;font:500 18px/1 var(--sans);cursor:pointer} .md-nav button:disabled{opacity:.3;cursor:default}
-.md-save{margin:4px 16px 10px;padding:11px;border:none;border-radius:10px;background:var(--gold);color:#17130a;font:700 14px var(--sans);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.md-save[hidden]{display:none} .md-save{margin:4px 16px 10px;padding:11px;border:none;border-radius:10px;background:var(--gold);color:#17130a;font:700 14px var(--sans);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 .md-body{flex:1;overflow:auto;padding:4px 16px 24px;color:#e6e8ec}
 .md-sec{margin:14px 0} .md-sec h5{margin:0 0 7px;font:700 10px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:#8a94a6}
 .md-card{padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
@@ -498,7 +498,8 @@ button.tag{cursor:pointer}
 .md-range{-webkit-appearance:none;appearance:none;height:7px;border-radius:4px;background:linear-gradient(90deg,var(--gold,#d6b04a) var(--fill,50%),rgba(255,255,255,.14) var(--fill,50%));outline:none}
 .md-range::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#000;border:2px solid #fff;cursor:pointer} .md-range::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#000;border:2px solid #fff;cursor:pointer}
 .md-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px} .md-stat{padding:14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:5px} .md-stat small{font:700 10px var(--sans);letter-spacing:.07em;color:#8a94a6;text-transform:uppercase} .md-stat b{font:700 28px var(--sans);color:#fff} .md-stat span{font:500 11px var(--sans);color:#6b7385}
-.md-table{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)} .md-tr{display:grid;grid-template-columns:.9fr 1.3fr .9fr 1.1fr 1.1fr 1.2fr;align-items:center;gap:6px;padding:11px 10px;border-top:1px solid rgba(255,255,255,.06);font:500 12px var(--sans)} .md-fr{grid-template-columns:1.5fr 1fr 1fr 1fr 1fr} .md-stat b.mut,.md-tr b.mut{color:#8a94a6} .md-th{border-top:none;color:#8a94a6;font:700 10px var(--sans);letter-spacing:.05em} .md-tr b{color:#fff;font-weight:700} .md-tr b.g{color:#34d86f} .md-tr i{color:#6b7385;font-style:normal;font-size:11px}
+.md-table{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)} .md-tr{display:grid;grid-template-columns:.9fr 1.3fr .9fr 1.1fr 1.1fr 1.2fr;align-items:center;gap:6px;padding:11px 10px;border-top:1px solid rgba(255,255,255,.06);font:500 12px var(--sans)} .md-fr{grid-template-columns:1.5fr 1fr 1fr 1fr 1fr} .md-stat b.mut,.md-tr b.mut{color:#8a94a6}
+.md-alarm .tagbar{padding:10px 0 4px;border:none} .md-alarm-img{display:block;width:100%;margin-top:10px;border-radius:10px;border:1px solid rgba(255,255,255,.1);cursor:zoom-in} .md-th{border-top:none;color:#8a94a6;font:700 10px var(--sans);letter-spacing:.05em} .md-tr b{color:#fff;font-weight:700} .md-tr b.g{color:#34d86f} .md-tr i{color:#6b7385;font-style:normal;font-size:11px}
 .md-cover{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px;border-radius:10px;background:rgba(255,255,255,.05)} .md-cover b{display:block;font:700 13px var(--sans);color:#fff} .md-cover span{font:500 11px var(--sans);color:#6b7385}
 .md-dist{margin-top:12px} .md-dist small{display:block;margin-bottom:6px;font:500 11px var(--sans);color:#8a94a6}
 .md-drow{display:grid;grid-template-columns:88px 1fr 26px 16px;align-items:center;gap:8px;padding:4px 0;font:500 12px var(--sans);color:#aeb5c2} .md-drow i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.08)} .md-drow u{display:block;height:100%;border-radius:3px;background:currentColor;text-decoration:none} .md-drow b{text-align:right;color:#fff} .md-drow em{font-style:normal;text-align:center} .md-drow.g{color:#34d86f} .md-drow.r{color:#ff5d5d} .md-drow.n{color:#9aa0a8}
@@ -2354,7 +2355,7 @@ function render(){
   for(const a of vis){
     const c = document.createElement('div');
     c.className = `card ${a.side.toLowerCase()}${a.fired?' fired':''}${a.placed?' placed':''}${ringing.has(a.id)?' ringing':''}`;
-    c.tabIndex = 0; c.setAttribute('role','button'); c.setAttribute('aria-label', `${a.name}, open screenshot`);
+    c.tabIndex = 0; c.setAttribute('role','button'); c.setAttribute('aria-label', `${a.name}, open details`);
     c.innerHTML = `
       <button class="names" title="Open the league's link"></button>
       ${a.league ? '<div class="comp"></div>' : ''}
@@ -2386,7 +2387,7 @@ function render(){
     const faces = faceRow(a); if(faces) c.querySelector('.when').appendChild(faces);   // friends who have it too, after the start time
     const fl = faceList(a); if(fl) c.querySelector('.row').after(fl);   // clicked: who's on it
     if(ringing.has(a.id)) c.setAttribute('aria-label', `${a.name} alarm going off, click to stop`);
-    const act = () => ringing.has(a.id) ? stopAlarm(a.id) : openViewer(a);   // while it's going off, a click stops it
+    const act = () => ringing.has(a.id) ? stopAlarm(a.id) : openAlarmDetail(a);   // while it's going off, a click stops it; otherwise the match's detail sheet opens
     c.onclick = act;
     c.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); act(); } };
     c.querySelector('.del').onclick = e => { e.stopPropagation(); if(ringing.has(a.id)) stopAlarm(a.id); alarms = alarms.filter(x=>x.id!==a.id); store.set('tt.alarms', alarms); render(); };
@@ -2618,6 +2619,7 @@ function toggleTag(alarmId, tagId, forceOn){
   const list = new Set(a.tags || []);
   if(forceOn || !list.has(tagId)) list.add(tagId); else list.delete(tagId);
   a.tags = [...list]; store.set('tt.alarms', alarms); render(); renderViewerTags();
+  const tb = document.querySelector('#mdBody .md-alarm-tags'); if(tb) fillTagBox(tb, a);
 }
 ensureSweepTag(); renderTagSettings();
 
@@ -3161,7 +3163,8 @@ function renderMatches(){
   if(matchesErr) box.appendChild(el('div', 'empty matcherr', matchesErr));
   if(!matchesData){ if(!matchesErr) box.appendChild(el('div', 'empty', 'Loading matches…')); return; }
   if(!list.length){ box.appendChild(el('div', 'empty', (matchesData.matches || []).length ? 'No matches fit these filters. Open Filters and press Reset.' : 'No upcoming matches in TT Elite, Czech Liga Pro or TT Cup right now.')); return; }
-  if(detailIdx >= 0){ const cur = detailList[detailIdx]; detailList = list; detailIdx = cur ? list.findIndex(x => x.id === cur.id) : -1; if(detailIdx < 0) closeDetail(); }
+  if(detailAlarm){ /* the sheet was opened from an alarm: keep its own match */ }
+  else if(detailIdx >= 0){ const cur = detailList[detailIdx]; detailList = list; detailIdx = cur ? list.findIndex(x => x.id === cur.id) : -1; if(detailIdx < 0) closeDetail(); }
   else detailList = list;
   let day = '', i = 0;
   const addRow = (m, idx) => {
@@ -3215,7 +3218,7 @@ const mdCard = (title, cls) => { const c = el('section', 'md-sec' + (cls ? ' ' +
 
 let detailPick = null;   // the open sheet's O/U numbers at its current line, for Add alarm
 function renderDetailBody(m, data){
-  const body = $('#mdBody'); body.textContent = '';
+  const body = $('#mdBody'); body.textContent = ''; mdLead(body);
   const names = [m.home, m.away], all = data.meetings || [];
   const wl = all.filter(x => x.sets.length), n = all.length, ns = wl.length;
   if(!n){ body.appendChild(el('div', 'empty', 'No meetings between these two are in the history yet.')); return; }
@@ -3390,23 +3393,63 @@ function renderDetailBody(m, data){
   secs.lineTxt(); refresh('h2h', 'key', 'roll', 'form', 'edge', 'spread', 'set1', 'hist');
 }
 
-function openDetail(i){
+let detailAlarm = null;
+// The alarm block at the top of the sheet when it was opened from an alarm: the pick, its tags (editable) and the screenshot
+function fillTagBox(box, a){
+  box.textContent = ''; const on = new Set(a.tags || []);
+  box.appendChild(el('span', 'hint', 'Tags:'));
+  tags.forEach(t => {
+    const b = tagChip(t, { button: true, off: !on.has(t.id) }); b.setAttribute('aria-pressed', on.has(t.id)); b.title = on.has(t.id) ? `Remove "${t.name}"` : `Add "${t.name}"`;
+    b.onclick = () => toggleTag(a.id, t.id); box.appendChild(b);
+  });
+  const wrap = el('span', 'tagnew'), inp = el('input'); inp.type = 'text'; inp.maxLength = 24; inp.placeholder = 'New tag…'; inp.setAttribute('aria-label', 'New tag for this bet');
+  const add = el('button', 'ghost', '+'); add.type = 'button'; add.title = 'Create the tag and add it to this bet';
+  const make = () => { const t = newTag(inp.value); if(!t) return inp.focus(); toggleTag(a.id, t.id, true); store.set('tt.tags', tags); renderTagSettings(); };
+  add.onclick = make; inp.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); make(); } };
+  wrap.append(inp, add); box.appendChild(wrap);
+}
+function mdLead(body){
+  if(!detailAlarm) return;
+  const a = alarms.find(x => x.id === detailAlarm.id) || detailAlarm, sec = mdCard('Your alarm'); sec.classList.add('md-alarm');
+  const card = el('div', 'md-card'); sec.appendChild(card);
+  const row = (k, v, cls) => { const r = el('div', 'md-row'); r.append(el('span', '', k), el('b', cls || '', v)); card.appendChild(r); };
+  row('Pick', `${a.side || '—'}${a.line ? ' · ' + [fixOuLine(a.line, a.ouPct, a.h2h), a.ouPct].filter(Boolean).join(' · ') : ''}`, a.side === 'UNDER' ? 'r' : 'g');
+  if(isBot(a) && +a.wager > 0) row('Stake', fmtU(+a.wager) + 'u', 'gold');
+  if(a.edge != null) row('Edge', a.edge + '%', 'gold');
+  row('Alarm', `${fmtTime(a.ring)}, ${a.lead} min before`, 'dim');
+  const tb = el('div', 'tagbar md-alarm-tags'); card.appendChild(tb); fillTagBox(tb, a);
+  if(a.img){ const im = el('img', 'md-alarm-img'); im.src = a.img; im.alt = 'Match screenshot'; im.onclick = () => openViewer(a); card.appendChild(im); }
+  body.appendChild(sec);
+}
+// A click on an alarm: the Matches panel with that match's detail sheet (found in the list, or built from the alarm itself)
+async function openAlarmDetail(a){
+  setMatches(true);
+  if(!matchesData){ try{ await loadMatches(); }catch(e){} }
+  const ms = (matchesData && matchesData.matches) || [];
+  let m = ms.find(x => a.mid && String(x.id) === String(a.mid)) || ms.find(x => sameMatch(a.name, a.start, `${x.home} vs ${x.away}`, x.time, 45 * 60e3));
+  if(m && m.hid && !a.hid){ a.hid = m.hid; a.aid = m.aid; store.set('tt.alarms', alarms); }   // remembered, so it opens even after the match leaves the list
+  if(!m){ const [h, w] = String(a.name).split(/\s+vs\.?\s+/i); m = { id: 'alarm-' + a.id, home: h || a.name, away: w || '', league: a.league || '', time: a.start, hid: a.hid || '', aid: a.aid || '' }; }
+  detailList = [m]; openDetail(0, a);
+}
+function openDetail(i, alarm){
   const m = detailList[i]; if(!m) return;
+  detailAlarm = alarm || null; $('#mdSave').hidden = !!detailAlarm;   // opened from an alarm: it shows that alarm's tags and picture, and has nothing to add
   detailIdx = i; detailPick = null; const sheet = $('#mDetail');
   $('#mdTitle').textContent = ''; $('#mdTitle').append(`${m.home} `, el('span', 'vs', 'vs'), ` ${m.away}`);
   const meta = $('#mdMeta'); meta.textContent = ''; meta.append(el('span', 'md-lg', m.league), el('span', m.time < Date.now() ? 'md-live' : 'md-start', m.time < Date.now() ? 'Live now' : `Starts ${fmtTime(m.time)}`));
   $('#mdPrev').disabled = i <= 0; $('#mdNext').disabled = i >= detailList.length - 1;
   sheet.classList.add('open'); sheet.setAttribute('aria-hidden', 'false'); $('#mdBody').scrollTop = 0; $('.chat').classList.add('md-open');
+  if(!m.hid || !m.aid){ const body = $('#mdBody'); body.textContent = ''; mdLead(body); body.appendChild(el('div', 'empty', 'Match not found')); return; }
   const key = `${m.hid}-${m.aid}`, hit = detailCache.get(key);
   if(hit && Date.now() - hit.at < 10 * 60e3){ renderDetailBody(m, hit.data); return; }
-  const body = $('#mdBody'); body.textContent = ''; body.appendChild(el('div', 'empty', 'Loading the head-to-head…'));
+  const body = $('#mdBody'); body.textContent = ''; mdLead(body); body.appendChild(el('div', 'empty', 'Loading the head-to-head…'));
   fetch(`${pushBase()}/h2h?h=${m.hid}&a=${m.aid}`).then(r => r.json().catch(() => null).then(j => ({ r, j }))).then(({ r, j }) => {
     if(detailIdx !== i) return;   // moved on to another match meanwhile
-    if(!r.ok || !j || !j.ok){ body.textContent = ''; body.appendChild(el('div', 'empty matcherr', (j && j.error) || `The server answered ${r.status}. Update the Worker to the latest version.`)); return; }
+    if(!r.ok || !j || !j.ok){ body.textContent = ''; mdLead(body); body.appendChild(el('div', 'empty matcherr', (j && j.error) || `The server answered ${r.status}. Update the Worker to the latest version.`)); return; }
     detailCache.set(key, { at: Date.now(), data: j }); renderDetailBody(m, j);
-  }).catch(() => { if(detailIdx === i){ body.textContent = ''; body.appendChild(el('div', 'empty matcherr', 'Couldn\'t load the head-to-head.')); } });
+  }).catch(() => { if(detailIdx === i){ body.textContent = ''; mdLead(body); body.appendChild(el('div', 'empty matcherr', 'Couldn\'t load the head-to-head.')); } });
 }
-function closeDetail(){ detailIdx = -1; const s = $('#mDetail'); s.classList.remove('open'); s.setAttribute('aria-hidden', 'true'); $('.chat').classList.remove('md-open'); }
+function closeDetail(){ const fromAlarm = detailAlarm; detailAlarm = null; detailIdx = -1; const s = $('#mDetail'); s.classList.remove('open'); s.setAttribute('aria-hidden', 'true'); $('.chat').classList.remove('md-open'); $('#mdSave').hidden = false; if(fromAlarm) setMatches(false); }   // opened from an alarm: closing the sheet goes back to your bets
 $('#mdClose').onclick = closeDetail;
 $('#mdPrev').onclick = () => openDetail(detailIdx - 1);
 $('#mdNext').onclick = () => openDetail(detailIdx + 1);
@@ -3424,7 +3467,7 @@ $('#mdSave').onclick = () => {
   const has = pick && pick.n > 0, side = has ? (pick.over >= pick.under ? 'OVER' : 'UNDER') : '';
   const a = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, start: m.time, ring: m.time - lead * 60000, lead,
     side, line: has ? `${pick.over}/${pick.under}` : '', ouPct: has ? Math.round(100 * pick.over / pick.n) + '%' : '', edge: m.edge != null ? m.edge : null,
-    ...(has ? { h2h: pick.n } : {}), league: compName(m.league), img: '', fired: m.time <= Date.now(), added: Date.now(), tags: [] };   // not flagged as typed: it came from the Matches list
+    ...(has ? { h2h: pick.n } : {}), league: compName(m.league), img: '', fired: m.time <= Date.now(), added: Date.now(), tags: [], mid: m.id, ...(m.hid && m.aid ? { hid: m.hid, aid: m.aid } : {}) };   // not flagged as typed: it came from the Matches list
   alarms.push(a); alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
   toast(has ? `Alarm added: ${side} ${pick.line.toFixed(1)} (${a.line} · ${a.ouPct})` : 'Alarm added');
 };
