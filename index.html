@@ -468,7 +468,10 @@ button.tag{cursor:pointer}
 .fullslide .mstat .k{display:inline-block;min-width:46px;margin-right:4px;font:700 11px var(--sans);letter-spacing:.03em;color:#6b7385}
 .fullslide .mstat .v{color:#b3b9c4} .fullslide .mstat .v.y{color:#e8c547} .fullslide .mstat .v.up{color:#34d86f} .fullslide .mstat .v.down{color:#ff5d5d} .fullslide .mstat .v.dim{color:#6b7385;font-weight:600}
 .fullslide .medge{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px var(--sans);color:#6b7385}
-.fullslide .medge .bar{display:block;width:48px;height:5px;border-radius:3px;background:rgba(255,255,255,.14)}
+.fullslide .medge .bar{display:block;width:48px;height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+.fullslide .medge .bar u{display:block;height:100%;border-radius:3px;background:#8b93a6;text-decoration:none}
+.fullslide .medge .bar u.hi{background:#d6b04a}
+.fullslide .medge .ev.y{color:#d6b04a}
 .fullslide .mdim{color:#8a94a6;font-weight:500}
 .fullslide .mnoh{color:#ff5d5d;font:italic 500 12px var(--sans)}
 .fullslide .matcherr{color:var(--mred)}
@@ -494,7 +497,7 @@ button.tag{cursor:pointer}
 .md-range{-webkit-appearance:none;appearance:none;height:7px;border-radius:4px;background:linear-gradient(90deg,var(--gold,#d6b04a) var(--fill,50%),rgba(255,255,255,.14) var(--fill,50%));outline:none}
 .md-range::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#000;border:2px solid #fff;cursor:pointer} .md-range::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#000;border:2px solid #fff;cursor:pointer}
 .md-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px} .md-stat{padding:14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:5px} .md-stat small{font:700 10px var(--sans);letter-spacing:.07em;color:#8a94a6;text-transform:uppercase} .md-stat b{font:700 28px var(--sans);color:#fff} .md-stat span{font:500 11px var(--sans);color:#6b7385}
-.md-table{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)} .md-tr{display:grid;grid-template-columns:.9fr 1.3fr .9fr 1.1fr 1.1fr 1.2fr;align-items:center;gap:6px;padding:11px 10px;border-top:1px solid rgba(255,255,255,.06);font:500 12px var(--sans)} .md-th{border-top:none;color:#8a94a6;font:700 10px var(--sans);letter-spacing:.05em} .md-tr b{color:#fff;font-weight:700} .md-tr b.g{color:#34d86f} .md-tr i{color:#6b7385;font-style:normal;font-size:11px}
+.md-table{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)} .md-tr{display:grid;grid-template-columns:.9fr 1.3fr .9fr 1.1fr 1.1fr 1.2fr;align-items:center;gap:6px;padding:11px 10px;border-top:1px solid rgba(255,255,255,.06);font:500 12px var(--sans)} .md-fr{grid-template-columns:1.5fr 1fr 1fr 1fr 1fr} .md-th{border-top:none;color:#8a94a6;font:700 10px var(--sans);letter-spacing:.05em} .md-tr b{color:#fff;font-weight:700} .md-tr b.g{color:#34d86f} .md-tr i{color:#6b7385;font-style:normal;font-size:11px}
 .md-cover{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px;border-radius:10px;background:rgba(255,255,255,.05)} .md-cover b{display:block;font:700 13px var(--sans);color:#fff} .md-cover span{font:500 11px var(--sans);color:#6b7385}
 .md-dist{margin-top:12px} .md-dist small{display:block;margin-bottom:6px;font:500 11px var(--sans);color:#8a94a6}
 .md-drow{display:grid;grid-template-columns:88px 1fr 26px 16px;align-items:center;gap:8px;padding:4px 0;font:500 12px var(--sans);color:#aeb5c2} .md-drow i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.08)} .md-drow u{display:block;height:100%;border-radius:3px;background:currentColor;text-decoration:none} .md-drow b{text-align:right;color:#fff} .md-drow em{font-style:normal;text-align:center} .md-drow.g{color:#34d86f} .md-drow.r{color:#ff5d5d} .md-drow.n{color:#9aa0a8}
@@ -931,7 +934,7 @@ html.phone .alpha-note{display:inline}
           <div class="md-head"><h4 id="mdTitle"></h4><div class="md-meta" id="mdMeta"></div></div>
           <div class="md-nav"><button id="mdPrev" type="button" aria-label="Previous match">‹</button><button id="mdNext" type="button" aria-label="Next match">›</button><button id="mdClose" type="button" aria-label="Close">×</button></div>
         </header>
-        <button class="md-save" id="mdSave" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Save Match</button>
+        <button class="md-save" id="mdSave" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 2M5 4 2.5 6.5M19 4l2.5 2.5"/></svg>Add alarm</button>
         <div class="md-body" id="mdBody"></div>
       </aside>
       <div class="fs-foot"><h3 id="matchesTitle">Matches</h3></div>
@@ -3007,7 +3010,30 @@ async function loadMatches(){
   renderMatches();
 }
 const dmy = t => { const d = new Date(t * 1000); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; };
+// Edge, estimated from the reference site's numbers (not their exact formula): how lopsided the pair's O/U history is toward its stronger
+// side (a z-score, so a small sample counts for less) plus how far the latest 20 meetings lean the same way. On 15 matches it
+// explains about 93% of the spread and typically lands within 4 points. Without the recent counts (an older Worker) it falls back to
+// the all-time skew alone, which is rougher (about 82%).
+const edgeOf = (over, n, over20, n20) => {
+  if(!n) return null;
+  const p = over / n, side = p >= .5 ? 1 : -1;
+  if(over20 != null && n20){
+    const z = Math.abs(p - .5) / (.5 / Math.sqrt(n)), dev20 = side * (100 * over20 / n20 - 50);
+    return Math.max(0, Math.min(99, Math.round(17.8 + 5.1 * z + 0.61 * dev20)));
+  }
+  const q = Math.max(over, n - over) / n, zz = 1.645, d = 1 + zz * zz / n;
+  const lo = (q + zz * zz / (2 * n) - zz * Math.sqrt(q * (1 - q) / n + zz * zz / (4 * n * n))) / d;
+  return Math.max(0, Math.min(99, Math.round(1.7 * 100 * lo - 51.5)));
+};
+function paintEdge(row, e, tip){
+  const box = row.querySelector('.medge'); if(!box) return;
+  box.textContent = ''; const bar = el('i', 'bar'), fill = el('u'); bar.appendChild(fill);
+  box.title = e == null ? 'Edge needs head-to-head history' : tip;
+  if(e != null){ fill.style.width = Math.max(4, e) + '%'; if(e >= 50) fill.classList.add('hi'); }
+  box.append(bar, el('span', e != null && e >= 50 ? 'ev y' : 'ev', e == null ? '—' : e + '%'));
+}
 function fillStats(m, row){
+  paintEdge(row, null);
   const st = matchStats.get(m.id), c1 = row.querySelector('.mc1'), c2 = row.querySelector('.mc2'), pts = row.querySelector('.mpts');
   [c1, c2, pts].forEach(x => x.textContent = '');
   if(!st){ if(st === null) c1.appendChild(el('span', 'mdim', 'Loading stats…')); return; }
@@ -3039,6 +3065,10 @@ function fillStats(m, row){
     ou.append(el('span', 'k', 'O/U'), el('span', 'v', `${ov}/${o.n - ov} · `), el('span', 'v ' + (op >= 60 ? 'up' : op < 40 ? 'down' : ''), op + '%')); c2.appendChild(ou);
     if(h.lastT){ const b = el('b', '', String(h.lastTotal)); pts.append(b, el('span', 'u', 'pts'), el('div', 'd', dmy(h.lastT))); pts.title = 'Total points of their latest meeting'; }
   } else stat(c2, 'O/U', '—', 'dim');
+  if(o){
+    const o20 = h.ouc20 && h.n20 ? h.ouc20[Math.max(0, Math.min(16, Math.round(L - 66.5)))] : null, e = edgeOf(o.over, o.n, o20, h.n20);
+    paintEdge(row, e, `Edge ${e}: how lopsided the O/U history is (${Math.max(o.over, o.n - o.over)} of ${o.n} on the ${o.over >= o.n - o.over ? 'over' : 'under'}), plus how the latest ${h.n20 || 20} meetings lean`); m.edge = e;
+  }
   const sp = p(h.split != null ? h.split : h.n - h.sweep);
   stat(c2, 'SPLIT', sp + '%', y(sp, 50), 'Matches where the first two sets were split');
   stat(c2, '5-SET', p(h.full) + '%', y(p(h.full), 35), 'Matches that went the distance');
@@ -3119,7 +3149,7 @@ function renderMatches(){
     const names = el('div', 'mnames'), lg = el('span', 'mleague', m.league); lg.dataset.l = m.league;
     const vs = el('div', 'mvsl'); vs.appendChild(el('span', '', 'VS'));
     names.append(el('b', '', m.home), vs, el('b', '', m.away), lg);
-    const edge = el('div', 'medge'); edge.title = 'Edge: coming later'; edge.append(el('i', 'bar'), el('span', '', '—'));   // placeholder until the edge is worked out
+    const edge = el('div', 'medge'); edge.append(el('i', 'bar'), el('span', '', '—'));   // filled in by fillStats
     row.append(names, el('div', 'mtime', fmtTime(m.time)), el('div', 'mpts'), el('div', 'mc1'), el('div', 'mc2'), edge);
     box.appendChild(row);
     if(m.hid && m.aid){
@@ -3159,6 +3189,7 @@ function mdSlider(min, max, value, on){
 }
 const mdCard = (title, cls) => { const c = el('section', 'md-sec' + (cls ? ' ' + cls : '')); c.appendChild(el('h5', '', title)); return c; };
 
+let detailPick = null;   // the open sheet's O/U numbers at its current line, for Add alarm
 function renderDetailBody(m, data){
   const body = $('#mdBody'); body.textContent = '';
   const names = [m.home, m.away], all = data.meetings || [];
@@ -3169,7 +3200,10 @@ function renderDetailBody(m, data){
   const W = Math.max(...all.map(x => Math.max(x.x, x.y)), 2);   // sets needed to win (3 in a best of five)
   const w1 = all.filter(x => x.x > x.y).length, w2 = n - w1;
   const secs = {};
+  detailPick = { id: m.id, get: () => { const ov = wl.filter(x => mdTotal(x) > st.line).length; return { line: st.line, over: ov, under: ns - ov, n: ns }; } };
   const refresh = (...keys) => keys.forEach(k => secs[k] && secs[k]());
+  const edgeNow = () => { const ov = wl.filter(x => mdTotal(x) > st.line).length, r20 = wl.slice(0, 20), o20 = r20.filter(x => mdTotal(x) > st.line).length, e = edgeOf(ov, ns, o20, r20.length); return e == null ? '—' : e + '%'; };
+  secs.edge = () => secs.h2h();
 
   // --- head to head
   const h = mdCard('Head-to-head'); body.appendChild(h);
@@ -3182,14 +3216,14 @@ function renderDetailBody(m, data){
     const wr = el('div', 'md-wr'); const pct = mdPct(st.win ? w2 : w1, n);
     wr.append(el('span', '', `Win rate — ${names[st.win]}`)); const ring = el('span', 'md-ring'); ring.style.setProperty('--rc', pct >= 50 ? '#d6b04a' : '#ff5d5d'); ring.innerHTML = mdSvgRing(pct); wr.appendChild(ring); hc.appendChild(wr);
     const row = (k, v, cls) => { const r = el('div', 'md-row'); r.append(el('span', '', k), el('b', cls || '', v)); hc.appendChild(r); };
-    row('Total Matches', String(n)); row('Last Played', dmy(all[0].t), 'dim'); if(wl[0]) row('Last Match Points', String(mdTotal(wl[0])), 'gold');
+    row('Total Matches', String(n)); row('Edge (estimate)', edgeNow(), 'gold'); row('Last Played', dmy(all[0].t), 'dim'); if(wl[0]) row('Last Match Points', String(mdTotal(wl[0])), 'gold');
   };
 
   // --- key stats and the line
   const k = mdCard('Key stats — all-time'); body.appendChild(k);
   const lineBox = el('div', 'md-card md-linebox'); k.appendChild(lineBox);
   const lv = el('div', 'md-lv'); lv.append(el('small', '', 'LINE'), el('b', '', ''));
-  const slider = mdSlider(66, 82, Math.round(st.line - 0.5), v => { st.line = v + 0.5; refresh('key', 'roll', 'set1', 'hist', 'lineTxt'); });
+  const slider = mdSlider(66, 82, Math.round(st.line - 0.5), v => { st.line = v + 0.5; refresh('key', 'roll', 'form', 'edge', 'set1', 'hist', 'lineTxt'); });
   const lo = el('small', '', ''), hi = el('small', '', ''); lo.textContent = (+slider.min + .5).toFixed(1); hi.textContent = (+slider.max + .5).toFixed(1);
   lineBox.append(lv, lo, slider, hi);
   secs.lineTxt = () => { lv.querySelector('b').textContent = st.line.toFixed(1); };
@@ -3228,6 +3262,22 @@ function renderDetailBody(m, data){
     });
   };
   r.appendChild(el('p', 'md-note', 'Most recent matches first.'));
+
+  // --- player form: each player's latest matches against OTHER opponents (not this pairing), at the same line
+  const fm = mdCard('Player form'); body.appendChild(fm);
+  const ft = el('div', 'md-table'); fm.appendChild(ft);
+  const fdata = data.form || null;
+  secs.form = () => {
+    ft.textContent = ''; if(!fdata){ ft.appendChild(el('div', 'empty', 'Update the Worker to see each player\'s form.')); return; }
+    const head = el('div', 'md-tr md-th md-fr'); ['PLAYER', 'L5', 'L10', 'L20', 'AVG PTS'].forEach(t => head.appendChild(el('span', '', t))); ft.appendChild(head);
+    [['h', names[0]], ['a', names[1]]].forEach(([k, nm]) => {
+      const tt = fdata[k] || [], tr = el('div', 'md-tr md-fr'); tr.appendChild(el('span', '', nm));
+      [5, 10, 20].forEach(w => { const sl = tt.slice(0, w), c = sl.length, o = sl.filter(t => t > st.line).length, sp = el('span');
+        sp.innerHTML = c ? `<b>${mdPct(o, c)}%</b> <i>(${o}/${c})</i>` : '—'; tr.appendChild(sp); });
+      const av = el('span'); av.innerHTML = tt.length ? `<b>${(tt.reduce((x, y) => x + y, 0) / tt.length).toFixed(1)}</b>` : '—'; tr.appendChild(av); ft.appendChild(tr);
+    });
+  };
+  fm.appendChild(el('p', 'md-note', 'Over share of their last matches against other players, at the line above.'));
 
   // --- spread adjuster
   const sp = mdCard('Spread adjuster'); body.appendChild(sp);
@@ -3307,12 +3357,12 @@ function renderDetailBody(m, data){
     });
     if(st.shown < n){ const more = el('button', 'md-more', 'Show More'); more.type = 'button'; more.onclick = () => { st.shown += 8; secs.hist(); }; hist.appendChild(more); }
   };
-  secs.lineTxt(); refresh('h2h', 'key', 'roll', 'spread', 'set1', 'hist');
+  secs.lineTxt(); refresh('h2h', 'key', 'roll', 'form', 'edge', 'spread', 'set1', 'hist');
 }
 
 function openDetail(i){
   const m = detailList[i]; if(!m) return;
-  detailIdx = i; const sheet = $('#mDetail');
+  detailIdx = i; detailPick = null; const sheet = $('#mDetail');
   $('#mdTitle').textContent = ''; $('#mdTitle').append(`${m.home} `, el('span', 'vs', 'vs'), ` ${m.away}`);
   const meta = $('#mdMeta'); meta.textContent = ''; meta.append(el('span', 'md-lg', m.league), el('span', m.time < Date.now() ? 'md-live' : 'md-start', m.time < Date.now() ? 'Live now' : `Starts ${fmtTime(m.time)}`));
   $('#mdPrev').disabled = i <= 0; $('#mdNext').disabled = i >= detailList.length - 1;
@@ -3330,14 +3380,23 @@ function closeDetail(){ detailIdx = -1; const s = $('#mDetail'); s.classList.rem
 $('#mdClose').onclick = closeDetail;
 $('#mdPrev').onclick = () => openDetail(detailIdx - 1);
 $('#mdNext').onclick = () => openDetail(detailIdx + 1);
-// Save Match: adds it to your Bets like a typed bet (alarm before the start)
+// Add alarm: adds the match to your Bets with an alarm before the start, carrying over what the sheet knows: the play (OVER or UNDER,
+// whichever happened more often against the O/U line), the overs / unders and their share, the number of games, and the competition.
 $('#mdSave').onclick = () => {
   const m = detailList[detailIdx]; if(!m) return;
   const name = `${m.home} vs ${m.away}`;
   if(alarms.some(x => sameMatch(x.name, x.start, name, m.time)) || plays.some(x => sameMatch(x.name, x.start, name, m.time))) return toast('Already in your Bets or History');
-  alarms.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, start: m.time, ring: m.time - lead * 60000, lead, side: '', line: '', ouPct: '', edge: null,
-    league: m.league, img: '', fired: m.time <= Date.now(), added: Date.now(), tags: [], manual: true });
-  alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render(); toast('Saved to your Bets');
+  let pick = detailPick && detailPick.id === m.id ? detailPick.get() : null;   // the sheet's own line, if you moved it
+  if(!pick && m.h2h && m.h2h.ou){   // the sheet hasn't loaded: use the table's numbers at the O/U line from the filters
+    const h = m.h2h, over = h.ouc ? h.ouc[Math.max(0, Math.min(16, Math.round(mf.line - 0.5 - 66)))] : h.ou.over;
+    pick = { line: h.ouc ? mf.line : h.ou.line, over, under: h.ou.n - over, n: h.ou.n };
+  }
+  const has = pick && pick.n > 0, side = has ? (pick.over >= pick.under ? 'OVER' : 'UNDER') : '';
+  const a = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, start: m.time, ring: m.time - lead * 60000, lead,
+    side, line: has ? `${pick.over}/${pick.under}` : '', ouPct: has ? Math.round(100 * pick.over / pick.n) + '%' : '', edge: m.edge != null ? m.edge : null,
+    ...(has ? { h2h: pick.n } : {}), league: compName(m.league), img: '', fired: m.time <= Date.now(), added: Date.now(), tags: [], manual: true };
+  alarms.push(a); alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
+  toast(has ? `Alarm added: ${side} ${pick.line.toFixed(1)} (${a.line} · ${a.ouPct})` : 'Alarm added');
 };
 buildFilters();
 $('#matchesBtn').onclick = () => setMatches(!$('#matches').classList.contains('open'));
