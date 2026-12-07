@@ -3016,7 +3016,7 @@ const dmy = t => { const d = new Date(t * 1000); return `${String(d.getDate()).p
 //  meetings than its size counts in proportion (5 of 10 = half).
 //  confidence factors: their latest meeting within 30 days 0.3 (fading to nothing by 90 days) and 20+ meetings 0.3 (fewer count in proportion).
 //  The confidence factors count in step with the lean (full once the lean factors add up to 0.3), so an even matchup earns little.
-//  The total is scaled so it tops out at 60. Only a match that is 80%+ on the pick's side in every lean factor, with both confidence
+//  The total is scaled so it tops out at 60, then bent by a power of 1.3 so middling matches land in the teens to 40s as on the reference board. Only a match that is 80%+ on the pick's side in every lean factor, with both confidence
 //  factors full, reaches 70.
 const EDGE_DAY = 864e5;
 function edgeCalc(s){
@@ -3036,7 +3036,7 @@ function edgeCalc(s){
     const g = Math.min(1, sum / 0.3);   // confidence only counts in step with the lean: an even matchup gets little, a clear lean gets it all
     sum += g * (0.3 * rec + 0.3 * smp);
     parts.push(`latest meeting ${days > 900 ? 'unknown' : Math.round(days) + 'd ago'} (+${(g * 0.3 * rec).toFixed(2)})`, `${s.n} meetings (+${(g * 0.3 * smp).toFixed(2)})`);
-    const e = elite && rec === 1 && smp === 1 && s.r10 && s.r10.n >= 10 ? 70 : Math.min(60, Math.round(sum * 60));
+    const raw = Math.min(60, sum * 60), e = elite && rec === 1 && smp === 1 && s.r10 && s.r10.n >= 10 ? 70 : Math.round(60 * Math.pow(raw / 60, 1.3));   // the curve pulls the middle down so most matches sit in the teens to 40s
     return { e, parts };
   };
   const o = one(1), u = one(-1), over = o.e !== u.e ? o.e > u.e : s.over * 2 >= s.n, c = over ? o : u;
