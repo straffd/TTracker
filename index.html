@@ -448,6 +448,7 @@ button.tag{cursor:pointer}
 /* Matches: replaces the chat (same look: it's see-through to the background picture) and slides down from the top.
    The time | PNL tab and the Bets / History / PNL panels still sit over it, like they do over the chat. */
 .fullslide{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:rgba(8,10,12,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#ebe9e4;--text:#ebe9e4;--muted:#9aa0a8;--line:rgba(255,255,255,.09);--mgold:#e8c547;--mgreen:#4ade80;--mred:#f87171;transform:translateY(-100%);visibility:hidden;transition:transform .3s ease,visibility 0s .3s,margin-right .25s}
+#matches.sheet-only{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none} #matches.sheet-only .mfilters,#matches.sheet-only .fs-body,#matches.sheet-only .fs-foot{display:none} #matches.sheet-only .mdetail{pointer-events:auto}   /* opened from an alarm: only the sheet shows, over the page */
 .fullslide.open{transform:none;visibility:visible;transition:transform .3s ease,visibility 0s,margin-right .25s}
 .main.pnl-open .fullslide{margin-right:var(--pnl-w,0px)}
 .fullslide .fs-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -2981,6 +2982,7 @@ const pnlShift = layoutSlides;
 addEventListener('resize', layoutSlides);
 // Matches: replaces the chat; the Matches button again, or Esc, closes it
 function setMatches(open){
+  sheetOnly = false; $('#matches').classList.remove('sheet-only');
   const el = $('#matches'); el.classList.toggle('open', open); el.setAttribute('aria-hidden', !open); $('.chat').classList.toggle('fs-open', open);
   $('#matchesBtn').setAttribute('aria-expanded', open); $('#matchesBtn').setAttribute('aria-pressed', open);
   if(!open) closeDetail();
@@ -3422,8 +3424,10 @@ function mdLead(body){
   body.appendChild(sec);
 }
 // A click on an alarm: the Matches panel with that match's detail sheet (found in the list, or built from the alarm itself)
+let sheetOnly = false;   // the sheet is showing on its own (opened from an alarm), without the Matches panel behind it
 async function openAlarmDetail(a){
-  setMatches(true);
+  const mt = $('#matches');
+  if(!mt.classList.contains('open')){ sheetOnly = true; mt.classList.add('open', 'sheet-only'); mt.setAttribute('aria-hidden', 'false'); }
   if(!matchesData){ try{ await loadMatches(); }catch(e){} }
   const ms = (matchesData && matchesData.matches) || [];
   let m = ms.find(x => a.mid && String(x.id) === String(a.mid)) || ms.find(x => sameMatch(a.name, a.start, `${x.home} vs ${x.away}`, x.time, 45 * 60e3));
@@ -3449,7 +3453,7 @@ function openDetail(i, alarm){
     detailCache.set(key, { at: Date.now(), data: j }); renderDetailBody(m, j);
   }).catch(() => { if(detailIdx === i){ body.textContent = ''; mdLead(body); body.appendChild(el('div', 'empty matcherr', 'Couldn\'t load the head-to-head.')); } });
 }
-function closeDetail(){ const fromAlarm = detailAlarm; detailAlarm = null; detailIdx = -1; const s = $('#mDetail'); s.classList.remove('open'); s.setAttribute('aria-hidden', 'true'); $('.chat').classList.remove('md-open'); $('#mdSave').hidden = false; if(fromAlarm) setMatches(false); }   // opened from an alarm: closing the sheet goes back to your bets
+function closeDetail(){ const fromAlarm = detailAlarm; detailAlarm = null; if(sheetOnly){ sheetOnly = false; const mt = $('#matches'); mt.classList.remove('open', 'sheet-only'); mt.setAttribute('aria-hidden', 'true'); } detailIdx = -1; const s = $('#mDetail'); s.classList.remove('open'); s.setAttribute('aria-hidden', 'true'); $('.chat').classList.remove('md-open'); $('#mdSave').hidden = false; }
 $('#mdClose').onclick = closeDetail;
 $('#mdPrev').onclick = () => openDetail(detailIdx - 1);
 $('#mdNext').onclick = () => openDetail(detailIdx + 1);
