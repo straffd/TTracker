@@ -1276,6 +1276,20 @@ const active = () => settings;
 const ready = () => settings.mode === 'server' ? !!settings.server : !!settings.key;
 const serverBase = () => settings.server.trim().replace(/\/+$/, '');
 let alarms = store.get('tt.alarms', []);
+/* Alarms added from the Matches list by an older build were saved as "typed" with the full BetsAPI names, and an older copy of the site
+   (another device, a cached page) writes them that way again. Tidy them on every load and every sync: a typed alarm that has a competition,
+   an H2H count and a "30/7" over/under record can only have come from the Matches list, so it loses the typed flag and gets "Surname X" names. */
+function tidyMatchAlarms(list){
+  let changed = false;
+  for(const a of list){
+    if(!a || !a.manual || a.test || a.from || !a.league || !(a.h2h > 0) || !/^\d+\/\d+$/.test(a.line || '')) continue;
+    a.manual = false; changed = true;
+    const [h, w] = String(a.name || '').split(/\s+vs\.?\s+/i);
+    if(h && w && [h, w].every(n => n.trim().split(/\s+/).length >= 2 && !/\.$/.test(n.trim()))) a.name = `${shortName(h)} vs ${shortName(w)}`;
+  }
+  return changed;
+}
+if(tidyMatchAlarms(alarms)) store.set('tt.alarms', alarms);
 let tags = store.get('tt.tags', []) || [];   // custom tags: [{ id, name, color }]; alarms keep a list of tag ids
 let lead = store.get('tt.lead', 5);
 let plays = store.get('tt.history', []) || [];   // settled matches: { id, name, league, start, side, line, ouPct, edge, tags, result:'cash'|'chalk', odds, units, settled }
@@ -3455,7 +3469,7 @@ function openDetail(i, alarm){
     detailCache.set(key, { at: Date.now(), data: j }); renderDetailBody(m, j);
   }).catch(() => { if(detailIdx === i){ body.textContent = ''; mdLead(body); body.appendChild(el('div', 'empty matcherr', 'Couldn\'t load the head-to-head.')); } });
 }
-function closeDetail(){ const fromAlarm = detailAlarm; detailAlarm = null; if(sheetOnly){ sheetOnly = false; clearTimeout(sheetTimer); sheetTimer = setTimeout(() => { const mt = $('#matches'); if(!sheetOnly){ mt.classList.remove('open', 'sheet-only'); mt.setAttribute('aria-hidden', 'true'); } }, 300); }   /* after the sheet has slid out to the side */ detailIdx = -1; const s = $('#mDetail'); s.classList.remove('open'); s.setAttribute('aria-hidden', 'true'); $('.chat').classList.remove('md-open'); $('#mdSave').hidden = false; }
+function closeDetail(){ const fromAlarm = detailAlarm; detailAlarm = null; if(sheetOnly){ sheetOnly = false; clearTimeout(sheetTimer); sheetTimer = setTimeout(() => { const mt = $('#matches'); if(!sheetOnly){ mt.style.transition = 'none'; mt.classList.remove('open', 'sheet-only'); mt.setAttribute('aria-hidden', 'true'); void mt.offsetWidth; mt.style.transition = ''; } }, 300); }   /* after the sheet has slid out to the side */ detailIdx = -1; const s = $('#mDetail'); s.classList.remove('open'); s.setAttribute('aria-hidden', 'true'); $('.chat').classList.remove('md-open'); $('#mdSave').hidden = false; }
 $('#mdClose').onclick = closeDetail;
 $('#mdPrev').onclick = () => openDetail(detailIdx - 1);
 $('#mdNext').onclick = () => openDetail(detailIdx + 1);
@@ -4286,7 +4300,7 @@ function refreshFromStore(){
   sync.applying = true;
   try{
     settings = normSettings(store.get('tt.settings', {})); keyCta();
-    alarms = store.get('tt.alarms', []); alarms.sort((x,y) => x.ring - y.ring);
+    alarms = store.get('tt.alarms', []); if(tidyMatchAlarms(alarms)) store.set('tt.alarms', alarms); alarms.sort((x,y) => x.ring - y.ring);
     lead = store.get('tt.lead', 5); $('#leadMin').value = lead; $('#barLead').value = lead;
     soundName = (SOUNDS[store.get('tt.sound', 'beep')] || isCustom(store.get('tt.sound', 'beep'))) ? store.get('tt.sound', 'beep') : 'beep'; $('#soundPick').value = soundName; showSoundDel();
     uiTheme = store.get('tt.theme', null); applyTheme(uiTheme); applyTopColor();
