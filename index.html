@@ -456,6 +456,7 @@ button.tag{cursor:pointer}
 .fullslide .mday{margin:10px 0 4px;font:600 13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mgold)}
 .fullslide .mrow{display:grid;grid-template-columns:190px 62px 68px 124px 128px 52px;justify-content:start;align-items:center;gap:6px 12px;padding:9px 6px;border-bottom:1px solid var(--line);transition:background .15s}
 .fullslide .mrow:hover{background:rgba(255,255,255,.04)}
+.fullslide .mrow.mine{background:color-mix(in srgb,var(--accent,var(--brand)) 13%,transparent);box-shadow:inset 3px 0 0 var(--accent,var(--brand))} .fullslide .mrow.mine:hover{background:color-mix(in srgb,var(--accent,var(--brand)) 20%,transparent)}
 .fullslide .mnames{display:flex;flex-direction:column;gap:3px;min-width:0}
 .fullslide .mnames b{font:700 14px var(--sans);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fullslide .mvsl{display:flex;align-items:center;gap:8px;margin:0;font:700 10px var(--sans);letter-spacing:.1em;color:#6b7385}
@@ -471,7 +472,7 @@ button.tag{cursor:pointer}
 .fullslide .medge .bar{display:block;width:48px;height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
 .fullslide .medge .bar u{display:block;height:100%;border-radius:3px;background:#8b93a6;text-decoration:none}
 .fullslide .medge .bar u.y{background:#e3b72f} .fullslide .medge .bar u.g{background:#34d86f}
-.fullslide .medge .ev.y{color:#e3b72f} .fullslide .medge .ev.g{color:#34d86f}
+.fullslide .medge .ev.none{letter-spacing:.12em;color:#4b5262} .fullslide .medge .ev.y{color:#e3b72f} .fullslide .medge .ev.g{color:#34d86f}
 .fullslide .mdim{color:#8a94a6;font-weight:500}
 .fullslide .mnoh{color:#ff5d5d;font:italic 500 12px var(--sans)}
 .fullslide .matcherr{color:var(--mred)}
@@ -497,7 +498,7 @@ button.tag{cursor:pointer}
 .md-range{-webkit-appearance:none;appearance:none;height:7px;border-radius:4px;background:linear-gradient(90deg,var(--gold,#d6b04a) var(--fill,50%),rgba(255,255,255,.14) var(--fill,50%));outline:none}
 .md-range::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#000;border:2px solid #fff;cursor:pointer} .md-range::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#000;border:2px solid #fff;cursor:pointer}
 .md-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px} .md-stat{padding:14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:5px} .md-stat small{font:700 10px var(--sans);letter-spacing:.07em;color:#8a94a6;text-transform:uppercase} .md-stat b{font:700 28px var(--sans);color:#fff} .md-stat span{font:500 11px var(--sans);color:#6b7385}
-.md-table{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)} .md-tr{display:grid;grid-template-columns:.9fr 1.3fr .9fr 1.1fr 1.1fr 1.2fr;align-items:center;gap:6px;padding:11px 10px;border-top:1px solid rgba(255,255,255,.06);font:500 12px var(--sans)} .md-fr{grid-template-columns:1.5fr 1fr 1fr 1fr 1fr} .md-th{border-top:none;color:#8a94a6;font:700 10px var(--sans);letter-spacing:.05em} .md-tr b{color:#fff;font-weight:700} .md-tr b.g{color:#34d86f} .md-tr i{color:#6b7385;font-style:normal;font-size:11px}
+.md-table{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)} .md-tr{display:grid;grid-template-columns:.9fr 1.3fr .9fr 1.1fr 1.1fr 1.2fr;align-items:center;gap:6px;padding:11px 10px;border-top:1px solid rgba(255,255,255,.06);font:500 12px var(--sans)} .md-fr{grid-template-columns:1.5fr 1fr 1fr 1fr 1fr} .md-stat b.mut,.md-tr b.mut{color:#8a94a6} .md-th{border-top:none;color:#8a94a6;font:700 10px var(--sans);letter-spacing:.05em} .md-tr b{color:#fff;font-weight:700} .md-tr b.g{color:#34d86f} .md-tr i{color:#6b7385;font-style:normal;font-size:11px}
 .md-cover{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px;border-radius:10px;background:rgba(255,255,255,.05)} .md-cover b{display:block;font:700 13px var(--sans);color:#fff} .md-cover span{font:500 11px var(--sans);color:#6b7385}
 .md-dist{margin-top:12px} .md-dist small{display:block;margin-bottom:6px;font:500 11px var(--sans);color:#8a94a6}
 .md-drow{display:grid;grid-template-columns:88px 1fr 26px 16px;align-items:center;gap:8px;padding:4px 0;font:500 12px var(--sans);color:#aeb5c2} .md-drow i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.08)} .md-drow u{display:block;height:100%;border-radius:3px;background:currentColor;text-decoration:none} .md-drow b{text-align:right;color:#fff} .md-drow em{font-style:normal;text-align:center} .md-drow.g{color:#34d86f} .md-drow.r{color:#ff5d5d} .md-drow.n{color:#9aa0a8}
@@ -2342,6 +2343,7 @@ let sideArmed = null, sideTimer = null;   // OVER/UNDER switches only on a secon
 function render(){
   if(!$('#clearAll').classList.contains('confirm')) $('#clearAll').disabled = !alarms.length;
   renderHistory();   // keeps the History panel current when it's open
+  markMine();   // the Matches list tints what is in your alarms
   if(social && social.view) renderFAlarms();
   const list = $('#list'); list.innerHTML = '';
   const vis = alarms.filter(leagueShown), active = vis.filter(a=>!a.fired).length;
@@ -3033,7 +3035,8 @@ function paintEdge(row, ec, tip){
   const e = ec ? ec.e : null, cls = e == null ? '' : e >= 70 ? 'g' : e >= 50 ? 'y' : '';
   box.title = e == null ? (tip || 'Edge needs at least 5 head-to-head matches') : `Edge ${e} (${ec.side}): ` + ec.parts.join(', ');
   if(e != null){ fill.style.width = Math.max(3, e) + '%'; if(cls) fill.classList.add(cls); }
-  box.append(bar, el('span', 'ev ' + cls, e == null ? '—' : e + '%'));
+  if(e == null){ box.append(el('span', 'ev none', '- - -')); return; }   // not enough matches: no bar
+  box.append(bar, el('span', 'ev ' + cls, e + '%'));
 }
 function fillStats(m, row){
   paintEdge(row, null);
@@ -3133,12 +3136,17 @@ const mfPass = m => {
   if(mf.min){ const st = matchStats.get(m.id); if(!st || st === 'x' || !st.h2h || st.h2h.n < mf.min) return false; }
   return true;
 };
+// matches already in your alarms are tinted in the scheme colour
+function markMine(one){
+  const rows = one ? [one] : [...document.querySelectorAll('#matchesBody .mrow')], ms = (matchesData && matchesData.matches) || [];
+  rows.forEach(r => { const m = ms.find(x => String(x.id) === r.dataset.mid); r.classList.toggle('mine', !!m && alarms.some(a => sameMatch(a.name, a.start, `${m.home} vs ${m.away}`, m.time))); });
+}
 let matchesRender = 0;
 function renderMatches(){
   const box = $('#matchesBody'); if(!box) return;
   const keep = box.scrollTop, token = ++matchesRender;   // a newer render cancels an older one still filling in
   box.textContent = '';
-  const now = Date.now(), list = ((matchesData && matchesData.matches) || []).filter(m => m.time > now - 5 * 60e3).filter(mfPass);
+  const now = Date.now(), list = ((matchesData && matchesData.matches) || []).filter(m => m.time > now - 10 * 60e3).filter(mfPass);
   if(matchesErr) box.appendChild(el('div', 'empty matcherr', matchesErr));
   if(!matchesData){ if(!matchesErr) box.appendChild(el('div', 'empty', 'Loading matches…')); return; }
   if(!list.length){ box.appendChild(el('div', 'empty', (matchesData.matches || []).length ? 'No matches fit these filters. Open Filters and press Reset.' : 'No upcoming matches in TT Elite, Czech Liga Pro or TT Cup right now.')); return; }
@@ -3154,9 +3162,9 @@ function renderMatches(){
     const names = el('div', 'mnames'), lg = el('span', 'mleague', m.league); lg.dataset.l = m.league;
     const vs = el('div', 'mvsl'); vs.appendChild(el('span', '', 'VS'));
     names.append(el('b', '', m.home), vs, el('b', '', m.away), lg);
-    const edge = el('div', 'medge'); edge.append(el('i', 'bar'), el('span', '', '—'));   // filled in by fillStats
+    const edge = el('div', 'medge'); edge.append(el('span', 'ev none', '- - -'));   // filled in by fillStats
     row.append(names, el('div', 'mtime', fmtTime(m.time)), el('div', 'mpts'), el('div', 'mc1'), el('div', 'mc2'), edge);
-    box.appendChild(row);
+    box.appendChild(row); markMine(row);
     if(m.hid && m.aid){
       if(!matchStats.has(m.id)){ matchStats.set(m.id, null); statQueue.push(m); }
       fillStats(m, row);
@@ -3246,10 +3254,10 @@ function renderDetailBody(m, data){
     const sweeps = all.filter(x => Math.min(x.x, x.y) === 0).length, splits = wl.filter(x => x.sets.length >= 2 && (x.sets[0][0] > x.sets[0][1]) !== (x.sets[1][0] > x.sets[1][1])).length;
     const card = (t, big, cls, sub) => { const c = el('div', 'md-stat'); c.append(el('small', '', t), el('b', cls || '', big), el('span', '', sub)); grid.appendChild(c); };
     const op = mdPct(ov, ns);
-    card(`O/U ${st.line.toFixed(1)}`, op + '%', op >= 60 ? 'g' : op <= 40 ? 'r' : '', `${ov} over · ${un} under`);
+    card(`O/U ${st.line.toFixed(1)}`, op + '%', op >= 60 ? 'g' : op <= 40 ? 'r' : op < 55 ? 'mut' : '', `${ov} over · ${un} under`);
     card('O18.5 first set', mdPct(s1, ns) + '%', 'gold', `${s1} over · ${ns - s1} under`);
-    card('Sweep rate', mdPct(sweeps, n) + '%', '', `${sweeps} of ${n} matches`);
-    card('Split rate', mdPct(splits, ns) + '%', '', `${splits} of ${ns} matches`);
+    card('Sweep rate', mdPct(sweeps, n) + '%', mdPct(sweeps, n) < 55 ? 'mut' : '', `${sweeps} of ${n} matches`);
+    card('Split rate', mdPct(splits, ns) + '%', mdPct(splits, ns) < 55 ? 'mut' : '', `${splits} of ${ns} matches`);
   };
   k.appendChild(el('p', 'md-note', 'Adjusting the line recomputes every O/U figure in this sheet.'));
 
@@ -3259,9 +3267,9 @@ function renderDetailBody(m, data){
   secs.roll = () => {
     rt.textContent = '';
     const head = el('div', 'md-tr md-th'); ['WINDOW', `O/U ${st.line.toFixed(1)}`, 'AVG PTS', 'SWEEP', 'SPLIT', 'O18.5 S1'].forEach(t => head.appendChild(el('span', '', t))); rt.appendChild(head);
-    [5, 10, 20, 50].forEach(w => {
+    [5, 10, 20, 50].filter(w => wl.length >= w).forEach(w => {   // a window shows only once they have played that many meetings
       const sl = wl.slice(0, w), c = sl.length, tr = el('div', 'md-tr');
-      const cell = (pct, a, b, hot) => { const s = el('span'); s.innerHTML = `<b class="${hot && pct >= 70 ? 'g' : ''}">${pct}%</b> <i>(${a}/${b})</i>`; tr.appendChild(s); };
+      const cell = (pct, a, b, hot) => { const s = el('span'); s.innerHTML = `<b class="${hot && pct >= 70 ? 'g' : pct < 55 ? 'mut' : ''}">${pct}%</b> <i>(${a}/${b})</i>`; tr.appendChild(s); };
       const win = el('span'); win.innerHTML = `<b>L${w}</b> <i>(${c})</i>`; tr.appendChild(win);
       if(!c){ for(let i = 0; i < 5; i++) tr.appendChild(el('span', '', '—')); rt.appendChild(tr); return; }
       const o = sl.filter(x => mdTotal(x) > st.line).length, sw = sl.filter(x => Math.min(x.x, x.y) === 0).length;
@@ -3284,7 +3292,7 @@ function renderDetailBody(m, data){
     [['h', names[0]], ['a', names[1]]].forEach(([k, nm]) => {
       const tt = fdata[k] || [], tr = el('div', 'md-tr md-fr'); tr.appendChild(el('span', '', nm));
       [5, 10, 20].forEach(w => { const sl = tt.slice(0, w), c = sl.length, o = sl.filter(t => t > st.line).length, sp = el('span');
-        sp.innerHTML = c ? `<b>${mdPct(o, c)}%</b> <i>(${o}/${c})</i>` : '—'; tr.appendChild(sp); });
+        sp.innerHTML = c ? `<b class="${mdPct(o, c) < 55 ? 'mut' : ''}">${mdPct(o, c)}%</b> <i>(${o}/${c})</i>` : '—'; tr.appendChild(sp); });
       const av = el('span'); av.innerHTML = tt.length ? `<b>${(tt.reduce((x, y) => x + y, 0) / tt.length).toFixed(1)}</b>` : '—'; tr.appendChild(av); ft.appendChild(tr);
     });
   };
