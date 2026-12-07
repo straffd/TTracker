@@ -4418,8 +4418,28 @@ async function flush(){
 }
 
 // Signed in → pull the account's data, merge, then keep listening for changes from other devices
+/* An ad blocker or privacy extension can cancel the connection to your account (Chrome shows ERR_BLOCKED_BY_CLIENT), and then nothing saves or loads.
+   This sends the same kind of requests the connection uses; if the browser itself cancels them, you are told what to switch off. */
+async function firestoreBlocked(){
+  if(!navigator.onLine) return false;
+  const base = 'https://firestore.googleapis.com/google.firestore.v1.Firestore/', z = Date.now().toString(36);
+  for(const part of ['Listen', 'Write']){
+    try{ await fetch(`${base}${part}/channel?VER=8&database=projects%2F${FIREBASE_CONFIG.projectId}%2Fdatabases%2F(default)&zx=${z}`, { mode: 'no-cors', cache: 'no-store' }); }
+    catch(e){ return true; }   // cancelled before it left the browser
+  }
+  return false;
+}
+async function checkBlocked(){
+  if(sync.blockedTold || !sync.user) return;
+  if(await firestoreBlocked()){
+    sync.blockedTold = true; logAuth('connection to Firestore blocked by the browser');
+    syncState('err', 'blocked by an ad blocker or extension');
+    addMsg('bot', 'Your browser or an extension (usually an ad blocker or privacy tool) is blocking the connection to your account, so your bets and friends can\'t load or save. Allow this site in it (turn it off for straffd.github.io), then reload.', { err: true });
+  }
+}
 async function startSync(user){
   if(sync.user && sync.user.uid === user.uid) return;
+  setTimeout(checkBlocked, 3000);
   sync.user = user; renderAccount(); syncState('busy');
   const { F } = sync.fb, uref = userRef();
   try{
