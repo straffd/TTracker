@@ -3415,7 +3415,7 @@ $('#mdSave').onclick = () => {
   const has = pick && pick.n > 0, side = has ? (pick.over >= pick.under ? 'OVER' : 'UNDER') : '';
   const a = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, start: m.time, ring: m.time - lead * 60000, lead,
     side, line: has ? `${pick.over}/${pick.under}` : '', ouPct: has ? Math.round(100 * pick.over / pick.n) + '%' : '', edge: m.edge != null ? m.edge : null,
-    ...(has ? { h2h: pick.n } : {}), league: compName(m.league), img: '', fired: m.time <= Date.now(), added: Date.now(), tags: [], manual: true };
+    ...(has ? { h2h: pick.n } : {}), league: compName(m.league), img: '', fired: m.time <= Date.now(), added: Date.now(), tags: [] };   // not flagged as typed: it came from the Matches list
   alarms.push(a); alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
   toast(has ? `Alarm added: ${side} ${pick.line.toFixed(1)} (${a.line} · ${a.ouPct})` : 'Alarm added');
 };
