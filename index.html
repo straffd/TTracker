@@ -1289,7 +1289,16 @@ function tidyMatchAlarms(list){
   }
   return changed;
 }
-if(tidyMatchAlarms(alarms)) store.set('tt.alarms', alarms);
+/* An alarm you delete is remembered on this device for 30 days. If an older copy of the site (another device, a cached page) uploads it
+   again, it is removed here again (and from your account) instead of coming back after every refresh. */
+const rememberDeleted = ids => { const d = store.get('tt.alarmDel', {}) || {}, t = Date.now(); ids.forEach(id => { d[id] = t; }); store.set('tt.alarmDel', d); };
+function purgeDeletedAlarms(){
+  const d = store.get('tt.alarmDel', {}) || {}, cut = Date.now() - 30 * 864e5; let pruned = false;
+  Object.keys(d).forEach(id => { if(d[id] < cut){ delete d[id]; pruned = true; } });
+  if(pruned) store.set('tt.alarmDel', d);
+  const n = alarms.length; alarms = alarms.filter(a => !d[a.id]); return alarms.length !== n;
+}
+if(tidyMatchAlarms(alarms) | purgeDeletedAlarms()) store.set('tt.alarms', alarms);
 let tags = store.get('tt.tags', []) || [];   // custom tags: [{ id, name, color }]; alarms keep a list of tag ids
 let lead = store.get('tt.lead', 5);
 let plays = store.get('tt.history', []) || [];   // settled matches: { id, name, league, start, side, line, ouPct, edge, tags, result:'cash'|'chalk', odds, units, settled }
@@ -2405,7 +2414,7 @@ function render(){
     const act = () => ringing.has(a.id) ? stopAlarm(a.id) : openAlarmDetail(a);   // while it's going off, a click stops it; otherwise the match's detail sheet opens
     c.onclick = act;
     c.onkeydown = e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); act(); } };
-    c.querySelector('.del').onclick = e => { e.stopPropagation(); if(ringing.has(a.id)) stopAlarm(a.id); alarms = alarms.filter(x=>x.id!==a.id); store.set('tt.alarms', alarms); render(); };
+    c.querySelector('.del').onclick = e => { e.stopPropagation(); if(ringing.has(a.id)) stopAlarm(a.id); rememberDeleted([a.id]); alarms = alarms.filter(x=>x.id!==a.id); store.set('tt.alarms', alarms); render(); };
     const sideBtn = c.querySelector('.side'), other = a.side === 'OVER' ? 'UNDER' : 'OVER';   // sweep is a tag (SWEEP), not a side
     if(sideArmed === a.id){ sideBtn.classList.add('armed'); sideBtn.textContent = `→ ${other}?`; sideBtn.title = `Press again to switch to ${other}`; }
     sideBtn.onclick = e => {
@@ -3995,7 +4004,7 @@ $('#clearAll').onclick = () => {
   }
   [...ringing].forEach(stopAlarm);
   const n = alarms.length;
-  alarms = []; store.set('tt.alarms', alarms); render(); resetClearBtn();
+  rememberDeleted(alarms.map(a => a.id)); alarms = []; store.set('tt.alarms', alarms); render(); resetClearBtn();
   addMsg('bot', `Cleared ${n} bet${n>1?'s':''}.`);
 };
 /* Browsers keep sound blocked until the page gets a tap, click or key press. After a reload (e.g. the app updating itself)
@@ -4297,10 +4306,10 @@ const userRef = () => sync.fb.F.doc(sync.fb.db, 'users', sync.user.uid);
 
 // Re-read everything from local storage after remote data has been written into it
 function refreshFromStore(){
-  sync.applying = true;
+  sync.applying = true; let fixed = false;
   try{
     settings = normSettings(store.get('tt.settings', {})); keyCta();
-    alarms = store.get('tt.alarms', []); if(tidyMatchAlarms(alarms)) store.set('tt.alarms', alarms); alarms.sort((x,y) => x.ring - y.ring);
+    alarms = store.get('tt.alarms', []); fixed = tidyMatchAlarms(alarms) | purgeDeletedAlarms(); if(fixed) store.set('tt.alarms', alarms); alarms.sort((x,y) => x.ring - y.ring);
     lead = store.get('tt.lead', 5); $('#leadMin').value = lead; $('#barLead').value = lead;
     soundName = (SOUNDS[store.get('tt.sound', 'beep')] || isCustom(store.get('tt.sound', 'beep'))) ? store.get('tt.sound', 'beep') : 'beep'; $('#soundPick').value = soundName; showSoundDel();
     uiTheme = store.get('tt.theme', null); applyTheme(uiTheme); applyTopColor();
@@ -4311,6 +4320,7 @@ function refreshFromStore(){
     [...ringing].forEach(id => { const a = alarms.find(x => x.id === id); if(!a || a.stopped) stopAlarm(id, true); });   // stopped (or settled) on another device
     render();
   } finally { sync.applying = false; }
+  if(fixed) store.set('tt.alarms', alarms);   // tidied or purged here: send that to your account too
   if(sync.histReady) dropSettledAlarms();   // an alarm that's already settled (here or elsewhere) is gone, and its copy in your account too
 }
 const setRaw = (k, v) => { try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} };
