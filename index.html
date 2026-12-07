@@ -468,10 +468,7 @@ button.tag{cursor:pointer}
 .fullslide .mstat .k{display:inline-block;min-width:46px;margin-right:4px;font:700 11px var(--sans);letter-spacing:.03em;color:#6b7385}
 .fullslide .mstat .v{color:#b3b9c4} .fullslide .mstat .v.y{color:#e8c547} .fullslide .mstat .v.up{color:#34d86f} .fullslide .mstat .v.down{color:#ff5d5d} .fullslide .mstat .v.dim{color:#6b7385;font-weight:600}
 .fullslide .medge{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px var(--sans);color:#6b7385}
-.fullslide .medge .bar{display:block;width:48px;height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
-.fullslide .medge .bar u{display:block;height:100%;border-radius:3px;background:#8b93a6;text-decoration:none}
-.fullslide .medge .bar u.hi{background:#d6b04a}
-.fullslide .medge .ev.y{color:#d6b04a}
+.fullslide .medge .bar{display:block;width:48px;height:5px;border-radius:3px;background:rgba(255,255,255,.14)}
 .fullslide .mdim{color:#8a94a6;font-weight:500}
 .fullslide .mnoh{color:#ff5d5d;font:italic 500 12px var(--sans)}
 .fullslide .matcherr{color:var(--mred)}
@@ -3010,50 +3007,7 @@ async function loadMatches(){
   renderMatches();
 }
 const dmy = t => { const d = new Date(t * 1000); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; };
-// Edge: a score for the side (over or under) that scores higher. Every pair with a head-to-head gets one. Weights add up to 1:
-//  lean factors, each worth 0.1: the latest 10 meetings, the latest 20 (both full marks at 70% on the pick's side), the latest 50 and the
-//  all-time record (full marks at 60%). Credit grows in a straight line from 50% (nothing) to full marks, and a window with fewer
-//  meetings than its size counts in proportion (5 of 10 = half).
-//  confidence factors: their latest meeting within 30 days 0.3 (fading to nothing by 90 days) and 20+ meetings 0.3 (fewer count in proportion).
-//  The confidence factors count in step with the lean (full once the lean factors add up to 0.3), so an even matchup earns little.
-//  Unless both L10 and L20 are at 70%+ on the pick's side (green in the sheet), the edge is held to 5/6 of 50 (42).
-//  The total is scaled so it tops out at 60 (then shrunk by 5/6, so 50 is the strong end and 58 the best), then bent by a power of 1.3 so middling matches land in the teens to 40s as on the reference board. Only a match that is 80%+ on the pick's side in every lean factor, with both confidence
-//  factors full, reaches 70.
-const EDGE_DAY = 864e5;
-function edgeCalc(s){
-  if(!s || !s.n) return null;
-  const now = Date.now(), days = s.lastT ? (now - s.lastT * 1000) / EDGE_DAY : 999;   // lastT is in seconds, like every meeting time
-  const one = dir => {   // dir 1 = the over side, -1 = the under side
-    const parts = []; let sum = 0, elite = true;
-    const lean = (r, need, thr, label) => {
-      if(!r || !r.n){ return; }
-      const sh = dir > 0 ? r.over / r.n : 1 - r.over / r.n, full = r.n >= need;
-      const c = Math.max(0, Math.min(1, (sh - 0.5) / (thr - 0.5))) * Math.min(1, r.n / need);
-      sum += 0.1 * c; parts.push(`${label} ${Math.round(100 * sh)}% (+${(0.1 * c).toFixed(2)})`);
-      if(full && sh < 0.8) elite = false;
-    };
-    lean(s.r10, 10, 0.7, 'L10'); lean(s.r20, 20, 0.7, 'L20'); if(s.n >= 50) lean(s.r50, 50, 0.6, 'L50'); lean({ n: s.n, over: s.over }, 10, 0.6, 'All-time');
-    const rec = days <= 30 ? 1 : Math.max(0, 1 - (days - 30) / 60), smp = Math.min(1, s.n / 20);
-    const g = Math.min(1, sum / 0.3);   // confidence only counts in step with the lean: an even matchup gets little, a clear lean gets it all
-    sum += g * (0.3 * rec + 0.3 * smp);
-    parts.push(`latest meeting ${days > 900 ? 'unknown' : Math.round(days) + 'd ago'} (+${(g * 0.3 * rec).toFixed(2)})`, `${s.n} meetings (+${(g * 0.3 * smp).toFixed(2)})`);
-    const raw = Math.min(60, sum * 60), e = elite && rec === 1 && smp === 1 && s.r10 && s.r10.n >= 10 ? 70 : Math.round(60 * Math.pow(raw / 60, 1.3));   // the curve pulls the middle down so most matches sit in the teens to 40s
-    // like the sheet's green cells: unless both the latest 10 and 20 are at 70%+ on the pick's side, the edge stays at 50 or under
-    const green = r => r && r.n && Math.round(100 * (dir > 0 ? r.over / r.n : 1 - r.over / r.n)) >= 70;
-    return { e: Math.round((green(s.r10) && green(s.r20) ? e : Math.min(50, e)) * 5 / 6), parts };   // x5/6: 50 is the strong end (58 for the 80%+-everywhere matches; 42 without green L10 and L20)
-  };
-  const o = one(1), u = one(-1), over = o.e !== u.e ? o.e > u.e : s.over * 2 >= s.n, c = over ? o : u;
-  return { e: c.e, side: over ? 'OVER' : 'UNDER', parts: c.parts };
-}
-function paintEdge(row, e, tip){
-  const box = row.querySelector('.medge'); if(!box) return;
-  box.textContent = ''; const bar = el('i', 'bar'), fill = el('u'); bar.appendChild(fill);
-  box.title = e == null ? 'Edge needs head-to-head history' : tip;
-  if(e != null){ fill.style.width = Math.max(4, e) + '%'; if(e >= 40) fill.classList.add('hi'); }
-  box.append(bar, el('span', e != null && e >= 40 ? 'ev y' : 'ev', e == null ? '—' : e + '%'));
-}
 function fillStats(m, row){
-  paintEdge(row, null);
   const st = matchStats.get(m.id), c1 = row.querySelector('.mc1'), c2 = row.querySelector('.mc2'), pts = row.querySelector('.mpts');
   [c1, c2, pts].forEach(x => x.textContent = '');
   if(!st){ if(st === null) c1.appendChild(el('span', 'mdim', 'Loading stats…')); return; }
@@ -3085,12 +3039,6 @@ function fillStats(m, row){
     ou.append(el('span', 'k', 'O/U'), el('span', 'v', `${ov}/${o.n - ov} · `), el('span', 'v ' + (op >= 60 ? 'up' : op < 40 ? 'down' : ''), op + '%')); c2.appendChild(ou);
     if(h.lastT){ const b = el('b', '', String(h.lastTotal)); pts.append(b, el('span', 'u', 'pts'), el('div', 'd', dmy(h.lastT))); pts.title = 'Total points of their latest meeting'; }
   } else stat(c2, 'O/U', '—', 'dim');
-  if(o){
-    const li = Math.max(0, Math.min(16, Math.round(L - 66.5))), rw = r => r ? { n: r.n, over: r.c[li] } : null;
-    const ec = h.r20 ? edgeCalc({ n: o.n, over: o.over, r10: rw(h.r10), r20: rw(h.r20), r50: rw(h.r50), lastT: h.lastT }) : null;
-    if(ec){ paintEdge(row, ec.e, `Edge ${ec.e} (${ec.side}): ` + ec.parts.join(', ')); m.edge = ec.e; }
-    else row.querySelector('.medge').title = 'Update the Worker to see the edge';
-  }
   const sp = p(h.split != null ? h.split : h.n - h.sweep);
   stat(c2, 'SPLIT', sp + '%', y(sp, 50), 'Matches where the first two sets were split');
   stat(c2, '5-SET', p(h.full) + '%', y(p(h.full), 35), 'Matches that went the distance');
@@ -3171,7 +3119,7 @@ function renderMatches(){
     const names = el('div', 'mnames'), lg = el('span', 'mleague', m.league); lg.dataset.l = m.league;
     const vs = el('div', 'mvsl'); vs.appendChild(el('span', '', 'VS'));
     names.append(el('b', '', m.home), vs, el('b', '', m.away), lg);
-    const edge = el('div', 'medge'); edge.append(el('i', 'bar'), el('span', '', '—'));   // filled in by fillStats
+    const edge = el('div', 'medge'); edge.title = 'Edge: coming later'; edge.append(el('i', 'bar'), el('span', '', '—'));   // placeholder until the edge is worked out
     row.append(names, el('div', 'mtime', fmtTime(m.time)), el('div', 'mpts'), el('div', 'mc1'), el('div', 'mc2'), edge);
     box.appendChild(row);
     if(m.hid && m.aid){
@@ -3224,12 +3172,6 @@ function renderDetailBody(m, data){
   const secs = {};
   detailPick = { id: m.id, get: () => { const ov = wl.filter(x => mdTotal(x) > st.line).length; return { line: st.line, over: ov, under: ns - ov, n: ns }; } };
   const refresh = (...keys) => keys.forEach(k => secs[k] && secs[k]());
-  const edgeNow = () => {
-    const rw = w => { const r = wl.slice(0, w); return r.length ? { n: r.length, over: r.filter(x => mdTotal(x) > st.line).length } : null; };
-    const ec = edgeCalc({ n: ns, over: wl.filter(x => mdTotal(x) > st.line).length, r10: rw(10), r20: rw(20), r50: rw(50), lastT: wl[0] ? wl[0].t : 0 });
-    return ec ? `${ec.e}% ${ec.side}` : '—';
-  };
-  secs.edge = () => secs.h2h();
 
   // --- head to head
   const h = mdCard('Head-to-head'); body.appendChild(h);
@@ -3242,14 +3184,14 @@ function renderDetailBody(m, data){
     const wr = el('div', 'md-wr'); const pct = mdPct(st.win ? w2 : w1, n);
     wr.append(el('span', '', `Win rate — ${names[st.win]}`)); const ring = el('span', 'md-ring'); ring.style.setProperty('--rc', pct >= 50 ? '#d6b04a' : '#ff5d5d'); ring.innerHTML = mdSvgRing(pct); wr.appendChild(ring); hc.appendChild(wr);
     const row = (k, v, cls) => { const r = el('div', 'md-row'); r.append(el('span', '', k), el('b', cls || '', v)); hc.appendChild(r); };
-    row('Total Matches', String(n)); row('Edge', edgeNow(), 'gold'); row('Last Played', dmy(all[0].t), 'dim'); if(wl[0]) row('Last Match Points', String(mdTotal(wl[0])), 'gold');
+    row('Total Matches', String(n)); row('Last Played', dmy(all[0].t), 'dim'); if(wl[0]) row('Last Match Points', String(mdTotal(wl[0])), 'gold');
   };
 
   // --- key stats and the line
   const k = mdCard('Key stats — all-time'); body.appendChild(k);
   const lineBox = el('div', 'md-card md-linebox'); k.appendChild(lineBox);
   const lv = el('div', 'md-lv'); lv.append(el('small', '', 'LINE'), el('b', '', ''));
-  const slider = mdSlider(66, 82, Math.round(st.line - 0.5), v => { st.line = v + 0.5; refresh('key', 'roll', 'form', 'edge', 'set1', 'hist', 'lineTxt'); });
+  const slider = mdSlider(66, 82, Math.round(st.line - 0.5), v => { st.line = v + 0.5; refresh('key', 'roll', 'form', 'set1', 'hist', 'lineTxt'); });
   const lo = el('small', '', ''), hi = el('small', '', ''); lo.textContent = (+slider.min + .5).toFixed(1); hi.textContent = (+slider.max + .5).toFixed(1);
   lineBox.append(lv, lo, slider, hi);
   secs.lineTxt = () => { lv.querySelector('b').textContent = st.line.toFixed(1); };
@@ -3383,7 +3325,7 @@ function renderDetailBody(m, data){
     });
     if(st.shown < n){ const more = el('button', 'md-more', 'Show More'); more.type = 'button'; more.onclick = () => { st.shown += 8; secs.hist(); }; hist.appendChild(more); }
   };
-  secs.lineTxt(); refresh('h2h', 'key', 'roll', 'form', 'edge', 'spread', 'set1', 'hist');
+  secs.lineTxt(); refresh('h2h', 'key', 'roll', 'form', 'spread', 'set1', 'hist');
 }
 
 function openDetail(i){
@@ -3419,7 +3361,7 @@ $('#mdSave').onclick = () => {
   }
   const has = pick && pick.n > 0, side = has ? (pick.over >= pick.under ? 'OVER' : 'UNDER') : '';
   const a = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, start: m.time, ring: m.time - lead * 60000, lead,
-    side, line: has ? `${pick.over}/${pick.under}` : '', ouPct: has ? Math.round(100 * pick.over / pick.n) + '%' : '', edge: m.edge != null ? m.edge : null,
+    side, line: has ? `${pick.over}/${pick.under}` : '', ouPct: has ? Math.round(100 * pick.over / pick.n) + '%' : '', edge: null,
     ...(has ? { h2h: pick.n } : {}), league: compName(m.league), img: '', fired: m.time <= Date.now(), added: Date.now(), tags: [], manual: true };
   alarms.push(a); alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
   toast(has ? `Alarm added: ${side} ${pick.line.toFixed(1)} (${a.line} · ${a.ouPct})` : 'Alarm added');
