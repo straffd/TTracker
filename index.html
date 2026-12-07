@@ -4331,8 +4331,9 @@ async function loadFirebase(){
   sync.fb = { A: auth, F: fs, auth: auth.getAuth(a), db: fs.getFirestore(a) };
   auth.getRedirectResult(sync.fb.auth).catch(e => { $('#landingErr').textContent = 'Sign-in didn\'t work: ' + e.message; });
   auth.onAuthStateChanged(sync.fb.auth, user => {
+    logAuth(user ? 'signed in' : 'no user from Google (mode ' + store.get('tt.mode', null) + ')');
     if(user){ store.set('tt.mode', 'google'); showLanding(false); startSync(user); }
-    else if(store.get('tt.mode', null) === 'google'){ store.del('tt.mode'); showLanding(true); $('#landingErr').textContent = 'You were signed out: the browser may have cleared its saved login (it does this to sites it thinks are unused, in private windows, or when storage runs low). Sign in again and your bets come back from your account.'; }   // signed out elsewhere or session expired
+    else if(store.get('tt.mode', null) === 'google'){ store.del('tt.mode'); showLanding(true); $('#landingErr').textContent = 'You were signed out: the browser may have cleared its saved login (it does this to sites it thinks are unused, in private windows, or when storage runs low). Sign in again and your bets come back from your account. (' + authLogText() + ')'; }   // signed out elsewhere or session expired
   });
   return sync.fb;
 }
@@ -4531,7 +4532,10 @@ function renderLanding(){
   $('#landingName').textContent = social && social.me ? 'Signed in as @' + social.me.username : 'Signed in';
   $('#landingEmail').textContent = social && social.me ? '' : 'Set up your username and picture in Friends → My profile.';
 }
-const showLanding = on => { if(on) renderLanding(); $('#landing').hidden = !on; };
+// A short log of sign-in events on this device (kept 12), so a surprise sign-out can be traced: what showed the sign-in screen and when
+function logAuth(ev){ try{ const l = store.get('tt.authLog', []) || []; l.push([Date.now(), ev]); store.set('tt.authLog', l.slice(-12)); }catch(e){} }
+const authLogText = () => (store.get('tt.authLog', []) || []).slice(-5).map(([t, e]) => new Date(t).toTimeString().slice(0, 8) + ' ' + e).join(' | ');
+const showLanding = on => { if(on){ logAuth('sign-in screen shown by ' + ((new Error().stack || '').split('\n')[2] || '?').trim().replace(/^at /, '').slice(0, 70)); renderLanding(); } $('#landing').hidden = !on; };
 $('#homeBtn').onclick = () => showLanding(true);
 
 /* ---------- Phones: Gmail-style drawer ---------- */
@@ -4593,6 +4597,7 @@ async function signIn(){
   }
 }
 async function signOut(){
+  logAuth('Log out pressed');
   clearTimeout(sync.timer); if(sync.pending.size) await flush().catch(() => {});
   // Logging out clears this device's copy: don't do it while some changes haven't reached your account
   if(sync.user && sync.pending.size && !confirm('Some of your latest bets haven\'t been saved to your account yet (the connection may be down). Logging out now would lose them. Log out anyway?')) return;
