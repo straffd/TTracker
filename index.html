@@ -1839,8 +1839,9 @@ const clean = n => String(n||'').trim().replace(/\.+$/,'');
 /* Is this the same match as a bet you already have? Screenshots in different layouts can read a name slightly
    differently ("Ruskiewicz A." / "Ruszkiewicz A", initials, accents, players swapped), so: start times within 10 minutes,
    and both players' surnames match (either order), allowing a letter or two of difference. */
-const surname = p => { const w = String(p || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/[\s-]+/).filter(Boolean);
-  return w.filter(x => x.length > 2).sort((a, b) => b.length - a.length)[0] || w[0] || ''; };
+const surname = p => { const w = String(p || '').replace(/\([^)]*\)/g, ' ').replace(/\b\d+(?:\.\d+)?\s*u(?:nits?)?\b/ig, ' ').replace(/\b(?:over|under|bot|sweep)\b/ig, ' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z\s-]/g, ' ').split(/[\s-]+/).filter(Boolean);
+  const long = w.filter(x => x.length > 2), cand = [long.slice().sort((a, b) => b.length - a.length)[0] || w[0] || '', long[long.length - 1] || ''];   // the longest word and the last long word: "Kindl T." and "Tomas Kindl" share "kindl"
+  return [...new Set(cand.filter(Boolean))]; };
 function nearName(a, b){
   if(!a || !b) return false; if(a === b) return true;
   if(a.length >= 6 && b.length >= 6 && a.slice(0, 6) === b.slice(0, 6)) return true;
@@ -1858,10 +1859,11 @@ function dropSettledAlarms(){
   if(keep.length === alarms.length) return false;
   alarms = keep; store.set('tt.alarms', alarms); render(); return true;   // saving it also removes the old copy from your account
 }
-function sameMatch(nameA, startA, nameB, startB){
-  if(Math.abs(startA - startB) > 10 * 60e3) return false;
+function sameMatch(nameA, startA, nameB, startB, tol = 10 * 60e3){
+  if(Math.abs(startA - startB) > tol) return false;
   const [a1, a2] = String(nameA).split(/\s+vs\.?\s+/i).map(surname), [b1, b2] = String(nameB).split(/\s+vs\.?\s+/i).map(surname);
-  return (nearName(a1, b1) && nearName(a2, b2)) || (nearName(a1, b2) && nearName(a2, b1));
+  const near = (x, y) => x.some(u => y.some(v => nearName(u, v)));
+  return (near(a1, b1) && near(a2, b2)) || (near(a1, b2) && near(a2, b1));
 }
 const clockOpts = () => plPrefs.hour24 ? { hour:'2-digit', minute:'2-digit', hourCycle:'h23' } : { hour:'numeric', minute:'2-digit', hour12:true };
 const fmtTime = ms => new Date(ms).toLocaleTimeString([], clockOpts());
@@ -3136,10 +3138,10 @@ const mfPass = m => {
   if(mf.min){ const st = matchStats.get(m.id); if(!st || st === 'x' || !st.h2h || st.h2h.n < mf.min) return false; }
   return true;
 };
-// matches already in your alarms are tinted in the scheme colour
+// matches already in your alarms are tinted in the scheme colour (looser than the duplicate check: the same two surnames within 45 minutes)
 function markMine(one){
   const rows = one ? [one] : [...document.querySelectorAll('#matchesBody .mrow')], ms = (matchesData && matchesData.matches) || [];
-  rows.forEach(r => { const m = ms.find(x => String(x.id) === r.dataset.mid); r.classList.toggle('mine', !!m && alarms.some(a => sameMatch(a.name, a.start, `${m.home} vs ${m.away}`, m.time))); });
+  rows.forEach(r => { const m = ms.find(x => String(x.id) === r.dataset.mid); r.classList.toggle('mine', !!m && alarms.some(a => sameMatch(a.name, a.start, `${m.home} vs ${m.away}`, m.time, 45 * 60e3))); });
 }
 let matchesRender = 0;
 function renderMatches(){
