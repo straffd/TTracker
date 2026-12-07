@@ -3021,7 +3021,7 @@ const dmy = t => { const d = new Date(t * 1000); return `${String(d.getDate()).p
 const EDGE_DAY = 864e5;
 function edgeCalc(s){
   if(!s || !s.n) return null;
-  const now = Date.now(), days = s.lastT ? (now - s.lastT) / EDGE_DAY : 999;
+  const now = Date.now(), days = s.lastT ? (now - s.lastT * 1000) / EDGE_DAY : 999;   // lastT is in seconds, like every meeting time
   const one = dir => {   // dir 1 = the over side, -1 = the under side
     const parts = []; let sum = 0, elite = true;
     const lean = (r, need, thr, label) => {
