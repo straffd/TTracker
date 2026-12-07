@@ -4245,6 +4245,21 @@ const sync = { fb:null, user:null, applying:false, pending:new Set(), timer:null
    history in one field of users/{uid} ("history"): it's merged in once and then cleared. */
 const hashStr = t => { let h = 0x811c9dc5; for(let i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
 const histBase = () => store.get('tt.histBase', {}) || {};
+// What the server held for the alarms the last time this device synced: id → fingerprint. It tells "deleted elsewhere" from "never uploaded",
+// so an alarm made here that hadn't reached your account yet (a failed or interrupted save) is kept instead of being wiped by the next load.
+function mergeAlarms(localArr, remote, abase){   // remote: id → JSON; returns a Map id → JSON
+  const merged = new Map(), L = new Map(localArr.map(a => [a.id, JSON.stringify(a)]));
+  new Set([...L.keys(), ...remote.keys()]).forEach(id => {
+    const l = L.get(id), r = remote.get(id), b = abase[id];
+    let keep;
+    if(l != null && r != null) keep = l === r ? l : (hashStr(l) === b ? r : l);   // only the server changed → the server's; changed here → this device's
+    else if(l != null) keep = (b === undefined || hashStr(l) !== b) ? l : null;     // never uploaded (or edited here since): keep it; deleted on the server: drop it
+    else keep = b === undefined ? r : null;                                         // new on the server: take it; deleted here: stays deleted
+    if(keep != null) merged.set(id, keep);
+  });
+  return merged;
+}
+const setAlarmBase = m => { const b = {}; m.forEach((j, id) => { b[id] = hashStr(j); }); store.set('tt.alarmBase', b); };
 // Merge the server's bets (remote: id → { v } or { del:true }) into this device's list; returns true if the list changed
 function mergeHistory(remote){
   const base = histBase(), local = new Map(plays.map(p => [p.id, JSON.stringify(p)])), delHere = new Set(store.get('tt.histDel', []) || []);
@@ -4298,7 +4313,7 @@ async function loadFirebase(){
   auth.getRedirectResult(sync.fb.auth).catch(e => { $('#landingErr').textContent = 'Sign-in didn\'t work: ' + e.message; });
   auth.onAuthStateChanged(sync.fb.auth, user => {
     if(user){ store.set('tt.mode', 'google'); showLanding(false); startSync(user); }
-    else if(store.get('tt.mode', null) === 'google'){ store.del('tt.mode'); showLanding(true); }   // signed out elsewhere or session expired
+    else if(store.get('tt.mode', null) === 'google'){ store.del('tt.mode'); showLanding(true); $('#landingErr').textContent = 'You were signed out: the browser may have cleared its saved login (it does this to sites it thinks are unused, in private windows, or when storage runs low). Sign in again and your bets come back from your account.'; }   // signed out elsewhere or session expired
   });
   return sync.fb;
 }
@@ -4355,8 +4370,8 @@ async function flush(){
       const ops = [];
       now.forEach((j, id) => { if(sync.lastAlarms.get(id) !== j) ops.push(b => b.set(F.doc(uref, 'alarms', id), { v:j })); });
       sync.lastAlarms.forEach((j, id) => { if(!now.has(id)) ops.push(b => b.delete(F.doc(uref, 'alarms', id))); });
-      sync.lastAlarms = now;
       for(let i = 0; i < ops.length; i += 20){ const b = F.writeBatch(db); ops.slice(i, i+20).forEach(op => op(b)); await b.commit(); }
+      sync.lastAlarms = now; setAlarmBase(now);   // only once the server has them
     }
     if(keys.includes('tt.history')){
       if(!sync.histReady) sync.pending.add('tt.history');   // still loading the account: sent once it's merged
@@ -4402,10 +4417,13 @@ async function startSync(user){
     } else {
       PREF_KEYS.forEach(k => push.add(k));            // brand-new account: upload this device's setup
     }
-    // Alarms: the account is the source of truth; alarms made here before signing in are added to it
-    const merged = new Map(), local = store.get('tt.alarms', []);
-    if(!sameAccount) local.forEach(a => merged.set(a.id, JSON.stringify(a)));
-    remote.forEach((j, id) => merged.set(id, j));
+    // Alarms: merged three ways against what this device last saw on the server (tt.alarmBase): a change or a new alarm made here is kept
+    // and uploaded; one the account lost on purpose (deleted on another device) goes; anything new on the account comes in.
+    const merged = new Map(), local = store.get('tt.alarms', []), abase = sameAccount ? store.get('tt.alarmBase', null) : null;
+    if(!abase){
+      local.forEach(a => merged.set(a.id, JSON.stringify(a)));   // no record of the last sync yet: nothing made here is dropped
+      remote.forEach((j, id) => merged.set(id, j));
+    } else mergeAlarms(local, remote, abase).forEach((j, id) => merged.set(id, j));
     setRaw('tt.alarms', '[' + [...merged.values()].join(',') + ']');
     sync.lastAlarms = remote; push.add('tt.alarms');
     store.set('tt.syncUid', user.uid);
@@ -4448,7 +4466,9 @@ function listen(){
     const remote = new Map(snap.docs.map(d => [d.id, d.data().v]));
     const same = remote.size === sync.lastAlarms.size && [...remote].every(([id, j]) => sync.lastAlarms.get(id) === j);
     if(same) return;
-    sync.lastAlarms = remote; setRaw('tt.alarms', '[' + [...remote.values()].join(',') + ']'); refreshFromStore();
+    const ab = store.get('tt.alarmBase', null), merged = ab ? mergeAlarms(store.get('tt.alarms', []), remote, ab) : remote;   // keep what this device hasn't uploaded yet
+    sync.lastAlarms = remote; setAlarmBase(remote); setRaw('tt.alarms', '[' + [...merged.values()].join(',') + ']'); refreshFromStore();
+    if([...merged].some(([id, j]) => remote.get(id) !== j)){ sync.pending.add('tt.alarms'); clearTimeout(sync.timer); sync.timer = setTimeout(flush, 500); }
   }));
 }
 
@@ -4555,11 +4575,13 @@ async function signIn(){
 }
 async function signOut(){
   clearTimeout(sync.timer); if(sync.pending.size) await flush().catch(() => {});
+  // Logging out clears this device's copy: don't do it while some changes haven't reached your account
+  if(sync.user && sync.pending.size && !confirm('Some of your latest bets haven\'t been saved to your account yet (the connection may be down). Logging out now would lose them. Log out anyway?')) return;
   sync.unsubs.forEach(u => u()); sync.unsubs = [];
   try{ await sync.fb.A.signOut(sync.fb.auth); }catch(e){}
   // Remove this account's data from the browser so the next person starts clean
   await chatImgs.clear();   // the chat's screenshots too
-  ['tt.alarms', 'tt.history', 'tt.histBase', 'tt.histDel', 'tt.syncUid', 'tt.mode', 'tt.chat', ...PREF_KEYS].forEach(k => setRaw(k, null));   // device settings (background, alarm switches) stay
+  ['tt.alarms', 'tt.alarmBase', 'tt.history', 'tt.histBase', 'tt.histDel', 'tt.syncUid', 'tt.mode', 'tt.chat', ...PREF_KEYS].forEach(k => setRaw(k, null));   // device settings (background, alarm switches) stay
   location.reload();
 }
 
@@ -5127,6 +5149,7 @@ $('#continueGuest').onclick = () => { store.set('tt.mode', 'guest'); showLanding
   if(mode !== 'guest' && mode !== 'google') showLanding(true);
   renderAccount();
   if(mode === 'guest') return;   // guests only load Firebase if they press Sign in
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}   // asks the browser not to clear this site's storage (your saved login lives there)
   try{ await loadFirebase(); }
   catch(e){
     $('#landingErr').textContent = 'Couldn\'t reach Google sign-in. Check your connection and reload.';
