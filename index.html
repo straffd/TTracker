@@ -2993,8 +2993,17 @@ const matchStats = new Map();   // match id → stats, or null while loading / '
    One request to the Worker's /board brings every match with its stats; an older Worker without it falls back to /matches plus
    one /stats request per match. */
 const BOARD_KEEP = 6 * 3600e3;
+// "Mariusz Adamus" → "Adamus M": the surname and the first initial (a suffix like Jr or a year is dropped; "Adamus M." stays as it is)
+function shortName(n){
+  const w = String(n || '').trim().split(/\s+/).filter(x => x && !/^(?:jr|jnr|sr|snr|ii|iii)\.?$/i.test(x) && !/^\d+$/.test(x));
+  if(w.length < 2) return w[0] || String(n || '');
+  const last = w[w.length - 1].replace(/\.$/, '');
+  if(last.length === 1) return `${w.slice(0, -1).join(' ')} ${last.toUpperCase()}`;   // already "Surname X"
+  return `${w.slice(1).join(' ')} ${w[0][0].toUpperCase()}`;
+}
 function useBoard(j){
   matchesData = j;
+  (j.matches || []).forEach(m => { if(m.fullHome == null){ m.fullHome = m.home; m.fullAway = m.away; m.home = shortName(m.home); m.away = shortName(m.away); } });
   (j.matches || []).forEach(m => { if(m.h2h) matchStats.set(m.id, { ok: true, h2h: m.h2h }); });   // stats that came with the list need no extra request
 }
 async function loadMatches(){
@@ -3134,7 +3143,7 @@ function buildFilters(){
 }
 const mfPass = m => {
   if(mf.off.includes(m.league)) return false;
-  if(mf.q && !`${m.home} ${m.away}`.toLowerCase().includes(mf.q.toLowerCase())) return false;
+  if(mf.q && !`${m.home} ${m.away} ${m.fullHome || ''} ${m.fullAway || ''}`.toLowerCase().includes(mf.q.toLowerCase())) return false;
   if(mf.min){ const st = matchStats.get(m.id); if(!st || st === 'x' || !st.h2h || st.h2h.n < mf.min) return false; }
   return true;
 };
