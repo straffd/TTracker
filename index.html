@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Installable app: opens full screen from the home screen, without the browser's address bar -->
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="description" content="Head-to-head history, over/under trends and an edge score for every upcoming table tennis match. Alarms, profit and loss, history and friends.">
 <meta name="theme-color" content="#16181b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TTracker">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>TTracker</title>
+<title>TTracker: table tennis match analysis</title>
 <link rel="icon" href="favicon.ico?v=3" sizes="any">
 <link rel="icon" type="image/png" href="favicon.png?v=3">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -400,34 +401,163 @@ button.tag{cursor:pointer}
 .ring-sheet .send{margin-top:14px;width:100%}
 
 /* Landing / sign-in page */
-.landing{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;overflow:auto;
-  background:radial-gradient(1200px 600px at 20% 0%,rgba(90,167,239,.16),transparent 60%),radial-gradient(900px 500px at 100% 100%,rgba(47,127,245,.12),transparent 60%),#121417}
-.landing[hidden]{display:none}
-.landing-card{width:min(440px,100%);background:rgba(30,33,37,.86);border:1px solid #30353b;border-radius:18px;padding:34px 30px 26px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45);color:#ebe9e4}
-.landing-logo{width:84px;height:84px;border-radius:50%;display:block;margin:0 auto 16px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
-.landing h1{margin:0 0 6px;font:700 32px/1.1 var(--cond);letter-spacing:.01em}
-.landing .tagline{margin:0 0 22px;color:#8b9099}
-.landing ul{list-style:none;margin:0 0 26px;padding:0;text-align:left;display:grid;gap:10px;font-size:14px}
-.landing li{display:flex;gap:10px;align-items:flex-start}
-.landing li::before{content:"";flex:none;width:8px;height:8px;margin-top:7px;border-radius:50%;background:var(--accent,var(--brand))}
-.gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;height:46px;border-radius:23px;border:1px solid #dadce0;background:#fff;color:#1f1f1f;font:500 15px var(--sans)}
-.gbtn:hover{background:#f7f8f8}
-.gbtn:disabled{opacity:.55;cursor:default}
-.guest{margin-top:14px;background:none;border:none;color:#ebe9e4;text-decoration:underline;text-underline-offset:3px;font-size:14px}
-.landing .small{margin:6px 0 0;font-size:12.5px;color:#8b9099}
-.landing .lerr{margin:14px 0 0;font-size:13px;color:var(--red);min-height:1em}
+/* Landing page (the first screen for everyone who isn't logged in) */
+#landing{--bg:#080a0d;--bg2:#0e1115;--card:#13171c;--line:rgba(255,255,255,.09);--text:#ebe9e4;--muted:#9aa0a8;--dim:#6b7385;--gold:#e3b72f;--green:#4ade80;--red:#f87171;position:fixed;inset:0;z-index:50;overflow-y:auto;overflow-x:hidden;background:#080a0d;color:var(--text);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+#landing[hidden]{display:none}
+#landing.signed-in .lp-in{display:none} #landing:not(.signed-in) .lp-out{display:none}
+#landing *{box-sizing:border-box;margin:0}
+
+#landing a{color:inherit}
+#landing .lp-wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+#landing /* top bar */
+nav{position:sticky;top:0;z-index:5;background:rgba(8,10,13,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+#landing nav .lp-wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+#landing .lp-logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:.01em;text-decoration:none}
+#landing .lp-logo i{width:30px;height:30px;border-radius:50%;background:#4f82a8;display:grid;place-items:center}
+#landing .lp-logo svg{width:18px;height:18px}
+#landing nav .lp-links{display:flex;align-items:center;gap:22px;font-size:14px;color:var(--muted)}
+#landing nav .lp-links a{text-decoration:none}
+#landing nav .lp-links a:hover{color:var(--text)}
+#landing .lp-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:999px;border:1px solid transparent;font:700 15px var(--sans);text-decoration:none;cursor:pointer}
+#landing .lp-btn.lp-gold{background:var(--gold);color:#17130a}
+#landing .lp-btn.lp-gold:hover{filter:brightness(1.08)}
+#landing .lp-btn.lp-ghost{border-color:rgba(255,255,255,.2);color:var(--text)}
+#landing .lp-btn.lp-ghost:hover{background:rgba(255,255,255,.06)}
+#landing .lp-btn.lp-sm{padding:8px 16px;font-size:14px}
+#landing /* hero */
+.lp-hero{position:relative;overflow:hidden;padding:84px 0 64px}
+#landing .lp-hero::before{content:"";position:absolute;inset:-20% -10% auto;height:620px;background:radial-gradient(60% 60% at 70% 20%,rgba(227,183,47,.16),transparent 70%),radial-gradient(50% 60% at 20% 0%,rgba(47,127,245,.14),transparent 70%);pointer-events:none}
+#landing .lp-hero .lp-wrap{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+#landing .lp-eyebrow{display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(227,183,47,.12);color:var(--gold);font:700 12px var(--sans);letter-spacing:.08em;text-transform:uppercase}
+#landing h1{font-size:clamp(34px,5.2vw,56px);line-height:1.06;letter-spacing:-.02em;font-weight:800;margin:18px 0 18px}
+#landing h1 em{font-style:normal;color:var(--gold)}
+#landing .lp-lead{font-size:18px;color:var(--muted);max-width:540px}
+#landing .lp-cta{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 14px}
+#landing .lp-fine{font-size:13px;color:var(--dim)}
+#landing .lp-leagues{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+#landing .lp-leagues span{padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.07);color:#c8cdd6;font:700 12px var(--sans);letter-spacing:.05em}
+#landing /* the faux app */
+.lp-stack{position:relative;display:grid;gap:14px}
+#landing .lp-mrow{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#landing .lp-mrow .lp-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#landing .lp-mrow b.lp-n{display:block;font-weight:700;font-size:17px}
+#landing .lp-mrow .lp-vs{display:block;color:var(--dim);font:600 11px var(--sans);letter-spacing:.14em;margin:2px 0}
+#landing .lp-tag{display:inline-block;margin-top:8px;padding:3px 9px;border-radius:7px;background:rgba(255,255,255,.08);color:#aeb5c2;font:700 11px var(--sans);letter-spacing:.05em}
+#landing .lp-time{font-weight:800;font-size:20px}
+#landing .lp-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 34px;margin-top:14px;font-size:13px}
+#landing .lp-stats div{display:flex;justify-content:space-between;gap:10px}
+#landing .lp-stats span{color:var(--dim);font-weight:700;letter-spacing:.04em;font-size:11px;text-transform:uppercase}
+#landing .lp-stats b{font-weight:700}
+#landing .lp-y{color:var(--gold)}
+#landing .lp-g{color:var(--green)}
+#landing .lp-r{color:var(--red)}
+#landing .lp-mu{color:#8a94a6}
+#landing .lp-edge{display:flex;align-items:center;gap:10px;margin-top:14px}
+#landing .lp-edge .lp-bar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+#landing .lp-edge .lp-bar i{display:block;height:100%;border-radius:3px;background:var(--gold)}
+#landing .lp-edge small{font-weight:800;color:var(--gold)}
+#landing .lp-edge em{font-style:normal;color:var(--muted);font-size:12px}
+#landing .lp-mini{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+#landing .lp-mini .lp-nm{font-weight:700;font-size:14px}
+#landing .lp-mini .lp-sub{font-size:12px;color:var(--dim)}
+#landing .lp-mini.lp-row2{margin-left:34px}
+#landing .lp-bell{width:32px;height:32px;border-radius:50%;background:rgba(227,183,47,.15);display:grid;place-items:center;color:var(--gold);flex:none}
+#landing /* sections */
+section{padding:72px 0}
+#landing section.lp-alt{background:var(--bg2);border-block:1px solid var(--line)}
+#landing h2{font-size:clamp(26px,3.6vw,36px);line-height:1.15;letter-spacing:-.015em;font-weight:800;margin-bottom:12px}
+#landing .lp-sub2{color:var(--muted);max-width:640px;font-size:17px}
+#landing .lp-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px}
+#landing .lp-step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+#landing .lp-step .lp-no{width:34px;height:34px;border-radius:50%;background:rgba(227,183,47,.14);color:var(--gold);font-weight:800;display:grid;place-items:center;margin-bottom:14px}
+#landing .lp-step h3{font-size:18px;margin-bottom:6px}
+#landing .lp-step p{color:var(--muted);font-size:15px}
+#landing .lp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:36px}
+#landing .lp-grid.lp-four{grid-template-columns:repeat(4,1fr)}
+#landing .lp-f{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+#landing .lp-f svg{width:26px;height:26px;color:var(--gold);margin-bottom:12px}
+#landing .lp-f h3{font-size:17px;margin-bottom:6px}
+#landing .lp-f p{color:var(--muted);font-size:14.5px}
+#landing .lp-f .lp-soft{display:inline-block;margin-bottom:10px;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--dim);font:700 10.5px var(--sans);letter-spacing:.07em;text-transform:uppercase}
+#landing .lp-split{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+#landing .lp-list{list-style:none;padding:0;margin-top:22px;display:grid;gap:12px}
+#landing .lp-list li{position:relative;padding-left:22px;color:var(--muted);font-size:15.5px}
+#landing .lp-list li::before{content:"";position:absolute;left:0;top:9px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
+#landing .lp-list b{color:var(--text)}
+#landing .lp-legend{display:grid;gap:10px;margin-top:6px}
+#landing .lp-lg{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted)}
+#landing .lp-lg i{display:block;width:46px;height:6px;border-radius:3px;flex:none}
+#landing /* detail-sheet mock */
+.lp-sheet{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#landing .lp-sheet h6{font:700 10px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:#8a94a6;margin-bottom:8px}
+#landing .lp-line{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+#landing .lp-line b{font-size:24px;font-weight:800}
+#landing .lp-line .lp-rng{flex:1;height:7px;border-radius:4px;background:linear-gradient(90deg,var(--gold) 50%,rgba(255,255,255,.14) 50%);position:relative}
+#landing .lp-line .lp-rng::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;border-radius:50%;background:#000;border:2px solid #fff;transform:translate(-50%,-50%)}
+#landing .lp-line small{color:var(--dim);font-size:11px}
+#landing .lp-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+#landing .lp-big{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#landing .lp-big small{display:block;font:700 10px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:#8a94a6}
+#landing .lp-big b{display:block;font-size:26px;font-weight:800;margin:2px 0}
+#landing .lp-big span{font-size:11px;color:var(--dim)}
+#landing table.lp-win{width:100%;border-collapse:collapse;font-size:12.5px}
+#landing table.lp-win th{text-align:left;font:700 10px var(--sans);letter-spacing:.05em;color:#8a94a6;padding:8px 6px;border-bottom:1px solid var(--line)}
+#landing table.lp-win td{padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.06);color:#9aa0a8}
+#landing table.lp-win td:first-child{color:var(--gold);font-weight:700}
+#landing table.lp-win td b{color:#fff}
+#landing table.lp-win td b.lp-g{color:var(--green)}
+#landing table.lp-win td i{font-style:normal;color:var(--dim);font-size:11px}
+#landing /* results mocks */
+.lp-pnl{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#landing .lp-pnl small{color:var(--dim);font:700 11px var(--sans);letter-spacing:.08em}
+#landing .lp-pnl b{font-size:24px;font-weight:800;color:var(--green)}
+#landing .lp-hist{display:grid;gap:10px;margin-top:12px}
+#landing .lp-hc{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--green);border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;gap:12px}
+#landing .lp-hc.lp-loss{border-left-color:var(--red)}
+#landing .lp-hc .lp-nm{font-weight:700;font-size:14.5px}
+#landing .lp-hc .lp-sub{font-size:12px;color:var(--dim)}
+#landing .lp-hc .lp-res{text-align:right;font:800 12px var(--sans)}
+#landing .lp-hc .lp-res b{display:block;font-size:16px;margin-top:2px}
+#landing .lp-lb{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 4px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#landing .lp-lb .lp-lr{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+#landing .lp-lb .lp-lr:last-child{border:none}
+#landing .lp-lb .lp-pos{width:22px;color:var(--dim);font-weight:800}
+#landing .lp-lb .lp-av{width:30px;height:30px;border-radius:50%;background:#2b3340;display:grid;place-items:center;font:800 12px var(--sans);position:relative}
+#landing .lp-lb .lp-av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:var(--green);border:2px solid var(--card)}
+#landing .lp-lb .lp-av.lp-off::after{background:#5b6270}
+#landing .lp-lb .lp-who{flex:1;font-weight:600;font-size:14.5px}
+#landing .lp-lb .lp-v{font-weight:800}
+#landing .lp-cta-band{text-align:center;padding:84px 0}
+#landing .lp-cta-band p{color:var(--muted);margin:10px auto 26px;max-width:540px}
+#landing .lp-cta-band .lp-cta{justify-content:center}
+#landing footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--dim);font-size:13px}
+#landing footer .lp-wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+#landing footer p{max-width:560px}
+@media (max-width:860px){#landing .lp-hero{padding:48px 0 40px}
+#landing .lp-hero .lp-wrap,#landing .lp-split{grid-template-columns:1fr;gap:32px}
+#landing .lp-steps,#landing .lp-grid,#landing .lp-grid.lp-four{grid-template-columns:1fr}
+#landing nav .lp-links a:not(.lp-btn){display:none}
+#landing section{padding:52px 0}
+#landing .lp-mini.lp-row2{margin-left:0}}
+#landing .lp-err{margin:0;padding:10px 20px;background:rgba(248,113,113,.12);border-bottom:1px solid rgba(248,113,113,.3);color:#fca5a5;font-size:14px;text-align:center}
+#landing .lp-err:empty{display:none}
+#landing .lp-signup{margin-top:6px;padding:18px;border-radius:16px;background:var(--card);border:1px solid var(--line);max-width:440px}
+#landing .lp-signup[hidden]{display:none}
+#landing .lp-signup p{color:var(--muted);font-size:14px;margin-bottom:12px}
+#landing .lp-code{width:100%;margin-bottom:12px;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:#fff;font:700 17px var(--sans);letter-spacing:.14em;text-transform:uppercase;text-align:center}
+#landing .lp-code::placeholder{letter-spacing:.04em;text-transform:none;font-weight:500;color:var(--dim)}
+#landing .lp-btn.full{width:100%}
+#landing .lp-btn.lp-google{background:#fff;color:#1f1f1f;border-color:#dadce0}
+#landing .lp-btn:disabled{opacity:.55;cursor:default}
+#landing .lp-link{background:none;border:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:13px;margin-top:10px;display:block;width:100%;text-align:center}
+#landing button.lp-btn{font-family:inherit;background:transparent}
+
 /* Account controls in the top bar */
 .account{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
 .account img,.account .initial{width:28px;height:28px;border-radius:50%;flex:none}
 .account .initial{display:grid;place-items:center;background:var(--panel-2);color:var(--text);font-weight:600}
 .account .who{color:var(--text);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.landing-user{display:none;flex-direction:column;align-items:center;gap:4px;margin:4px 0 6px}
-.landing.signed-in .landing-user{display:flex}
-.landing.signed-in .guest-only{display:none}
-.landing-user img,.landing-user .initial{width:56px;height:56px;border-radius:50%;margin-bottom:6px}
-.landing-user .initial{display:grid;place-items:center;background:#25292e;font:600 24px var(--sans)}
-.landing-user .name{font-weight:600}
-.landing-user .email{font-size:13px;color:#8b9099;margin-bottom:14px}
+.invrow{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px} .invrow code{font:700 14px ui-monospace,Menlo,monospace;letter-spacing:.06em} .invrow code.used{text-decoration:line-through;opacity:.5} .invrow .st{flex:1;color:var(--muted)} .invrow .sm{padding:4px 10px;font-size:12px}
 .openapp{width:100%;height:46px;border-radius:23px;border:none;background:var(--accent,var(--brand));color:var(--on-accent,var(--on-brand));font:600 15px var(--sans)}
 .syncdot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
 .syncdot.busy{background:var(--accent,var(--brand))}
@@ -849,33 +979,202 @@ html.phone .alpha-note{display:inline}
 
 <!-- Landing / sign-in page, shown before the app until someone signs in or chooses to continue without an account -->
 <div class="landing" id="landing" hidden>
-  <div class="landing-card">
-    <img class="landing-logo" src="apple-touch-icon.png" alt="">
-    <h1>TTracker</h1>
-    <p class="tagline">Screenshot a table tennis match. Get an alarm before it starts.</p>
-    <ul>
-      <li>Reads the players, start time, over/under and edge straight from your screenshots.</li>
-      <li>Rings in your browser a few minutes before each match.</li>
-      <li>Sign in to keep your bets, background and settings on every device.</li>
-    </ul>
-    <div class="landing-user" id="landingUser">
-      <span id="landingAvatar"></span>
-      <div class="name" id="landingName"></div>
-      <div class="email" id="landingEmail"></div>
-      <button class="openapp" id="openApp">Open TTracker</button>
-      <button class="guest" id="landingLogout">Log out</button>
+
+
+<nav>
+  <div class="lp-wrap">
+    <a class="lp-logo" href="#top" data-lp-scroll="top">
+      <i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-7"/></svg></i>
+      TTracker
+    </a>
+    <div class="lp-links">
+      <a href="#analysis" data-lp-scroll="analysis">Analysis</a>
+      <a href="#edge" data-lp-scroll="edge">Edge score</a>
+      <a href="#more" data-lp-scroll="more">Results &amp; friends</a>
+      <span class="lp-in"><button class="lp-btn lp-ghost lp-sm" type="button" data-lp="login">Log in</button> <button class="lp-btn lp-gold lp-sm" type="button" data-lp="signup">Sign up</button></span>
+      <span class="lp-out"><button class="lp-btn lp-ghost lp-sm" type="button" id="landingLogout">Log out</button> <button class="lp-btn lp-gold lp-sm" type="button" id="openApp">Open TTracker</button></span>
     </div>
-    <div class="guest-only">
-    <button class="gbtn" id="googleSignIn">
-      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-      Sign in with Google
-    </button>
-    <p class="small" id="signInNote"></p>
-    <button class="guest" id="continueGuest">Continue without an account</button>
-    <p class="small">Without an account, everything is saved on this device only.</p>
-    </div>
-    <p class="lerr" id="landingErr" role="alert"></p>
   </div>
+</nav>
+<p class="lp-err" id="landingErr" role="alert"></p>
+
+<header class="lp-hero" id="top">
+  <div class="lp-wrap">
+    <div>
+      <span class="lp-eyebrow">Table tennis match analysis</span>
+      <h1>Every matchup, <em>analysed</em> before it starts.</h1>
+      <p class="lp-lead">Head-to-head history, over/under trends and an edge score for every upcoming match, all on one board. Add an alarm to any match, track your profit and loss, and compare with friends.</p>
+      <div class="lp-cta">
+        <span class="lp-in"><button class="lp-btn lp-gold" type="button" data-lp="signup">Sign up</button> <button class="lp-btn lp-ghost" type="button" data-lp="login">Log in</button></span>
+        <span class="lp-out"><button class="lp-btn lp-gold" type="button" data-lp="open">Open TTracker</button></span>
+      </div>
+      <div class="lp-signup" id="lpSignup" hidden>
+        <p>TTracker is invite-only. Enter the one-time code you were given, then continue with Google.</p>
+        <input class="lp-code" id="inviteCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="Invite code" aria-label="Invite code">
+        <button class="lp-btn lp-google full" type="button" id="googleSignUp"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg> Sign up with Google</button>
+        <button class="lp-link" type="button" id="lpSignupClose">Cancel</button>
+        <p class="lp-fine" id="signInNote" style="margin:8px 0 0;text-align:center"></p>
+      </div>
+      <p class="lp-fine lp-in">Already have an account? Press Log in. <a href="#analysis" data-lp-scroll="analysis" style="text-decoration:underline">See the analysis</a></p>
+      <div class="lp-leagues"><span>TT ELITE</span><span>CZECH LIGA PRO</span><span>TT CUP</span></div>
+    </div>
+
+    <div class="lp-stack" aria-hidden="true">
+      <div class="lp-mrow">
+        <div class="lp-top">
+          <div>
+            <b class="lp-n">Zurek F</b><span class="lp-vs">VS</span><b class="lp-n">Zientek Z</b>
+            <span class="lp-tag">CZECH LIGA PRO</span>
+          </div>
+          <div class="lp-time">6:30 PM</div>
+        </div>
+        <div class="lp-stats">
+          <div><span>H2H</span><b class="lp-y">62</b></div>
+          <div><span>O/U</span><b class="lp-g">45/17 · 73%</b></div>
+          <div><span>Sweep</span><b>16%</b></div>
+          <div><span>Split</span><b class="lp-y">55%</b></div>
+          <div><span>O18.5</span><b>50%</b></div>
+          <div><span>5-set</span><b class="lp-g">55%</b></div>
+        </div>
+        <div class="lp-edge"><div class="lp-bar"><i style="width:68%"></i></div><small>68%</small><em>edge</em></div>
+      </div>
+      <div class="lp-mini lp-row2">
+        <div style="display:flex;align-items:center;gap:12px"><div class="lp-bell"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+          <div><div class="lp-nm">Alarm added</div><div class="lp-sub">Rings 5 min before the start</div></div></div>
+      </div>
+      <div class="lp-pnl"><div><small>TODAY</small></div><b>+3.31u</b></div>
+    </div>
+  </div>
+</header>
+
+<section id="analysis">
+  <div class="lp-wrap">
+    <h2>The numbers behind every match</h2>
+    <p class="lp-sub2">Pick any match on the board and see how the pair has played each other, from their full meeting history.</p>
+    <div class="lp-steps">
+      <div class="lp-step"><div class="lp-no">1</div><h3>Browse the board</h3><p>Upcoming matches from three leagues, each with its meeting count, over/under record, sweeps, split sets, first-set points, overtime and an edge score.</p></div>
+      <div class="lp-step"><div class="lp-no">2</div><h3>Open a match</h3><p>See the full head-to-head, how the pair did in their last 5, 10, 20 and 50 meetings, and each player's recent form against other opponents.</p></div>
+      <div class="lp-step"><div class="lp-no">3</div><h3>Set your own line</h3><p>Slide the over/under line anywhere from 66.5 to 82.5 and every figure on the board and in the sheet recalculates.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="lp-alt">
+  <div class="lp-wrap lp-split">
+    <div>
+      <h2>A deep dive on every pair</h2>
+      <p class="lp-sub2">The match sheet puts the full picture in one place, so you can tell a long-term pattern from a recent run.</p>
+      <ul class="lp-list">
+        <li><b>Full meeting history.</b> Every past meeting between the two players, with set scores and points, from a database of recent years.</li>
+        <li><b>Rolling windows.</b> Over/under, average points, sweeps, split sets and first-set points over the last 5, 10, 20 and 50 meetings.</li>
+        <li><b>Player form.</b> How each player has done against other opponents lately, at your line.</li>
+        <li><b>Filters.</b> Switch leagues on and off, set a minimum number of meetings, or search for a player.</li>
+      </ul>
+    </div>
+    <div class="lp-sheet" aria-hidden="true">
+      <h6>Key stats · all-time</h6>
+      <div class="lp-line"><div><small>LINE</small><br><b>74.5</b></div><div class="lp-rng"></div></div>
+      <div class="lp-two">
+        <div class="lp-big"><small>O/U 74.5</small><b class="lp-g">73%</b><span>45 over · 17 under</span></div>
+        <div class="lp-big"><small>O18.5 first set</small><b class="lp-y">50%</b><span>31 over · 31 under</span></div>
+      </div>
+      <h6>Rolling windows</h6>
+      <table class="lp-win">
+        <tr><th>WINDOW</th><th>O/U 74.5</th><th>AVG PTS</th><th>SPLIT</th></tr>
+        <tr><td>L5</td><td><b class="lp-g">100%</b> <i>(5/5)</i></td><td><b>81.4</b></td><td>60% <i>(3/5)</i></td></tr>
+        <tr><td>L10</td><td><b class="lp-g">100%</b> <i>(10/10)</i></td><td><b>82.6</b></td><td>70% <i>(7/10)</i></td></tr>
+        <tr><td>L20</td><td><b class="lp-g">100%</b> <i>(20/20)</i></td><td><b>85.3</b></td><td>75% <i>(15/20)</i></td></tr>
+        <tr><td>L50</td><td><b class="lp-g">76%</b> <i>(38/50)</i></td><td><b>80.7</b></td><td>62% <i>(31/50)</i></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="edge">
+  <div class="lp-wrap lp-split">
+    <div class="lp-mrow" aria-hidden="true">
+      <div class="lp-legend">
+        <div class="lp-lg"><i style="background:var(--green)"></i> 70% or more · a strong, consistent lean</div>
+        <div class="lp-lg"><i style="background:var(--gold)"></i> 50 to 69% · worth a look</div>
+        <div class="lp-lg"><i style="background:#8b93a6"></i> under 50% · no clear lean</div>
+        <div class="lp-lg"><i style="color:var(--dim);font-weight:800;letter-spacing:.2em;height:auto;line-height:1">- - -</i> too few meetings to score</div>
+      </div>
+      <div class="lp-edge" style="margin-top:22px"><div class="lp-bar"><i style="width:68%"></i></div><small>68%</small><em>Zurek F vs Zientek Z</em></div>
+      <div class="lp-edge"><div class="lp-bar"><i style="width:81%;background:var(--green)"></i></div><small style="color:var(--green)">81%</small><em>Kindl T vs Krenek T</em></div>
+      <div class="lp-edge"><div class="lp-bar"><i style="width:23%;background:#8b93a6"></i></div><small style="color:#8b93a6">23%</small><em>Marud G vs Nowak J</em></div>
+    </div>
+    <div>
+      <h2>One number for how lopsided a matchup is</h2>
+      <p class="lp-sub2">The edge score blends a pair's overall over/under record, how many times they've met, and how their last 20, 10 and 5 meetings lean, with smaller weight on sweeps, split sets and overtime.</p>
+      <ul class="lp-list">
+        <li><b>It follows your line.</b> Move the over/under line and the score recalculates.</li>
+        <li><b>Small samples can't fool it.</b> A pair that has met only a few times can't score high.</li>
+        <li><b>It's a guide, not a promise.</b> It summarises past results and doesn't predict the next match.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="lp-alt" id="more">
+  <div class="lp-wrap">
+    <h2>More than the numbers</h2>
+    <p class="lp-sub2">Keep track of what you do with the analysis, and share it with the people you follow matches with.</p>
+    <div class="lp-grid lp-four">
+      <div class="lp-f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 6H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/></svg><h3>Profit &amp; loss tracker</h3><p>Today's result sits in the top bar. See totals by day, month and year in units or dollars.</p></div>
+      <div class="lp-f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg><h3>Bet history</h3><p>Record every result with your odds, stake and tags. Edit or add to it any time.</p></div>
+      <div class="lp-f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M21 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8"/></svg><h3>Friends &amp; leaderboard</h3><p>Add friends, see who's online and who's on a match, and rank results by day, month or year.</p></div>
+      <div class="lp-f"><span class="lp-soft">Extra</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><h3>Alarms</h3><p>Add an alarm from any match. It rings in your browser a few minutes before the start.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="lp-wrap lp-split">
+    <div>
+      <h2>See how you're doing</h2>
+      <p class="lp-sub2">Every settled bet goes into your history, and your totals update as you go. Friends can see your results and you can see theirs.</p>
+      <ul class="lp-list">
+        <li><b>Cash or Chalk.</b> One press records the result, with odds and units.</li>
+        <li><b>Your tags.</b> Label plays your own way and filter by them.</li>
+        <li><b>Every device.</b> Sign in with Google and your bets, history and settings follow you.</li>
+        <li><b>Bring bets in your way.</b> Add them from a match, type them, or send a screenshot and it reads the details.</li>
+      </ul>
+    </div>
+    <div aria-hidden="true">
+      <div class="lp-pnl"><div><small>PNL · TODAY</small></div><b>+3.31u</b></div>
+      <div class="lp-hist">
+        <div class="lp-hc"><div><div class="lp-nm">Adamus M vs Sawicki G</div><div class="lp-sub">OVER · 1.83 · 1 unit</div></div><div class="lp-res lp-g">CASH<b>+0.83u</b></div></div>
+        <div class="lp-hc lp-loss"><div><div class="lp-nm">Pruszkowski J vs Kurek P</div><div class="lp-sub">UNDER · 1 unit</div></div><div class="lp-res lp-r">CHALK<b>−1u</b></div></div>
+      </div>
+      <div class="lp-lb" style="margin-top:12px">
+        <div class="lp-lr"><span class="lp-pos">1</span><span class="lp-av">K</span><span class="lp-who">kovac</span><span class="lp-v lp-g">+6.4u</span></div>
+        <div class="lp-lr"><span class="lp-pos">2</span><span class="lp-av">Y</span><span class="lp-who">you</span><span class="lp-v lp-g">+3.3u</span></div>
+        <div class="lp-lr"><span class="lp-pos">3</span><span class="lp-av lp-off">M</span><span class="lp-who">mira</span><span class="lp-v lp-r">−1.2u</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="lp-alt lp-cta-band">
+  <div class="lp-wrap">
+    <h2>See your next match in numbers</h2>
+    <p>TTracker runs in your browser. It works on your phone and your computer, with nothing to install.</p>
+    <div class="lp-cta">
+      <span class="lp-in"><button class="lp-btn lp-gold" type="button" data-lp="signup">Sign up</button> <button class="lp-btn lp-ghost" type="button" data-lp="login">Log in</button></span>
+      <span class="lp-out"><button class="lp-btn lp-gold" type="button" data-lp="open">Open TTracker</button></span>
+    </div>
+    <p class="lp-fine">Your bets, history and settings follow you on every device.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="lp-wrap">
+    <p>TTracker shows statistics from past matches for your own use. They don't predict future results. Please bet responsibly and only where it's legal for you.</p>
+    <div>© TTracker</div>
+  </div>
+</footer>
+
+
 </div>
 
 <div class="top" id="top">
@@ -1031,6 +1330,7 @@ html.phone .alpha-note{display:inline}
     <header><h3 id="hudTitle">Settings</h3><button class="close" data-close aria-label="Close">×</button></header>
     <div class="hud-sec">Account</div>
     <div class="hud-row"><span class="lbl">Account</span><div class="ctl account" id="account"></div></div>
+    <div class="hud-row" id="inviteAdmin" hidden></div>
     <div class="hud-sec">Appearance</div>
     <div class="hud-row"><label class="lbl" for="uiColor">Colour</label>
       <div class="ctl theme">
@@ -3061,8 +3361,8 @@ async function loadMatches(){
     else renderMatches();
   }
   try{
-    let r = await fetch(pushBase() + '/board'), j = await r.json().catch(() => null);
-    if(!r.ok || !j || !j.ok){ if(r.status === 404 || (j && j.error === 'not found')){ r = await fetch(pushBase() + '/matches'); j = await r.json().catch(() => null); } }
+    let r = await authFetch(pushBase() + '/board'), j = await r.json().catch(() => null);
+    if(!r.ok || !j || !j.ok){ if(r.status === 404 || (j && j.error === 'not found')){ r = await authFetch(pushBase() + '/matches'); j = await r.json().catch(() => null); } }
     if(!r.ok || !j || !j.ok) throw new Error((j && j.error) || `The server answered ${r.status}`);
     useBoard(j); matchesErr = '';
     try{ if(j.withStats) store.set('tt.board', { at: Date.now(), data: j }); }catch(e){}
@@ -3143,7 +3443,7 @@ let statQueue = [], statActive = 0;   // (&v=3 on /stats: skips answers an older
 function pumpStats(){
   while(statActive < 4 && statQueue.length){
     const m = statQueue.shift(); statActive++;
-    fetch(`${pushBase()}/stats?id=${m.id}&h=${m.hid}&a=${m.aid}&v=3`).then(r => r.json()).then(j => matchStats.set(m.id, j && j.ok ? j : 'x'), () => matchStats.set(m.id, 'x'))
+    authFetch(`${pushBase()}/stats?id=${m.id}&h=${m.hid}&a=${m.aid}&v=3`).then(r => r.json()).then(j => matchStats.set(m.id, j && j.ok ? j : 'x'), () => matchStats.set(m.id, 'x'))
       .then(() => { statActive--; const row = $('#matchesBody') && $('#matchesBody').querySelector(`[data-mid="${m.id}"]`); if(row) fillStats(m, row); if(mf && mf.min) mfDraw(); pumpStats(); });
   }
 }
@@ -3492,7 +3792,7 @@ function openDetail(i, alarm){
   const key = `${m.hid}-${m.aid}`, hit = detailCache.get(key);
   if(hit && Date.now() - hit.at < 10 * 60e3){ renderDetailBody(m, hit.data); return; }
   const body = $('#mdBody'); body.textContent = ''; mdLead(body); body.appendChild(el('div', 'empty', 'Loading the head-to-head…'));
-  fetch(`${pushBase()}/h2h?h=${m.hid}&a=${m.aid}`).then(r => r.json().catch(() => null).then(j => ({ r, j }))).then(({ r, j }) => {
+  authFetch(`${pushBase()}/h2h?h=${m.hid}&a=${m.aid}`).then(r => r.json().catch(() => null).then(j => ({ r, j }))).then(({ r, j }) => {
     if(detailIdx !== i) return;   // moved on to another match meanwhile
     if(!r.ok || !j || !j.ok){ body.textContent = ''; mdLead(body); body.appendChild(el('div', 'empty matcherr', (j && j.error) || `The server answered ${r.status}. Update the Worker to the latest version.`)); return; }
     detailCache.set(key, { at: Date.now(), data: j }); renderDetailBody(m, j);
@@ -3862,7 +4162,7 @@ function fillSettings(){
   showMode();
 }
 $('#mode').onchange = showMode;
-$('#openSettings').onclick = () => { closeModal($('#hud')); fillSettings(); openModal('#settingsModal'); };
+$('#openSettings').onclick = () => { closeModal($('#hud')); fillSettings(); openModal('#settingsModal'); renderInvites(); };
 // Shown only while there's no API key (or server) to read screenshots with
 function keyCta(){
   $('#keyCta').hidden = ready();
@@ -4065,6 +4365,11 @@ function askNotify(){
    (name, start, alarm time, Ladbrokes link) whenever they change. At alarm time the service wakes the phone. */
 let pushState = 'off', pushTimer = null;   // 'off' | 'on' | 'unsupported' | 'error'
 const pushBase = () => PUSH_SERVER.replace(/\/+$/, '');
+// The data routes of the Worker answer members only: the signed-in person's Google token goes with the request
+async function authFetch(url, opts = {}){
+  let tok = null; try{ tok = sync.user && sync.user.getIdToken ? await sync.user.getIdToken() : null; }catch(e){}
+  return fetch(url, tok ? { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + tok } } : opts);
+}
 function pushSoon(){ clearTimeout(pushTimer); pushTimer = setTimeout(syncPush, 1500); }
 store.watch.push(k => { if(k === 'tt.alarms' || k === 'tt.alarmsOn' || k === 'tt.ringOn' || k === 'tt.notifOn' || k === 'tt.lead') pushSoon(); });
 async function pushSubscription(){
@@ -4333,7 +4638,7 @@ async function loadFirebase(){
   auth.getRedirectResult(sync.fb.auth).catch(e => { $('#landingErr').textContent = 'Sign-in didn\'t work: ' + e.message; });
   auth.onAuthStateChanged(sync.fb.auth, user => {
     logAuth(user ? 'signed in' : 'no user from Google (mode ' + store.get('tt.mode', null) + ')');
-    if(user){ store.set('tt.mode', 'google'); showLanding(false); startSync(user); }
+    if(user){ admit(user).then(ok => { if(ok){ store.set('tt.mode', 'google'); showLanding(false); startSync(user); } }); }
     else if(store.get('tt.mode', null) === 'google'){ store.del('tt.mode'); showLanding(true); $('#landingErr').textContent = 'You were signed out: the browser may have cleared its saved login (it does this to sites it thinks are unused, in private windows, or when storage runs low). Sign in again and your bets come back from your account. (' + authLogText() + ')'; }   // signed out elsewhere or session expired
   });
   return sync.fb;
@@ -4475,7 +4780,7 @@ async function startSync(user){
     // of the app copy the empty field into their storage and lose their bets; they now keep theirs until they update.
     if(sync.legacy && !(usnap.exists() && usnap.data().histMoved)) await F.setDoc(uref, { histMoved: Date.now() }, { merge:true }).catch(() => {});
     listen();
-    startSocial(user.uid);
+    startSocial(user.uid); renderInvites();
   }catch(e){ syncState('err', e.message); addMsg('bot', 'Couldn\'t load your account data: ' + e.message, { err:true }); }
 }
 
@@ -4522,13 +4827,45 @@ function renderMeChip(){
 }
 $('#meChip').onclick = () => { if(sync.user){ [...slideOrder].filter(k => k !== 'friends').forEach(k => setSlide(k, false)); openFriends('me'); } else showLanding(true); };
 renderMeChip();
+/* Invite codes (the owner only: the rules let nobody else list or make them). One-time codes, 10 characters, shown as XXXXX-XXXXX. */
+const INVITE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // no 0 O 1 I, so a code read aloud or typed can't be mixed up
+const newInviteCode = () => { const a = new Uint32Array(10); crypto.getRandomValues(a); return [...a].map(n => INVITE_CHARS[n % INVITE_CHARS.length]).join(''); };
+const showCode = c => c.slice(0, 5) + '-' + c.slice(5);
+async function renderInvites(){
+  const box = $('#inviteAdmin'); if(!box || !sync.user || !sync.fb) return;
+  const { F, db } = sync.fb; let snap;
+  try{ snap = await F.getDocs(F.collection(db, 'invites')); }catch(e){ box.hidden = true; return; }   // not the owner: nothing to show
+  const rows = snap.docs.map(d => ({ code: d.id, ...d.data() })).sort((a, b) => (b.created || 0) - (a.created || 0));
+  box.hidden = false; box.textContent = '';
+  const lbl = el('span', 'lbl', 'Invite codes'), ctl = el('div', 'ctl');
+  const make = el('button', 'ghost', 'New code'); make.type = 'button';
+  make.onclick = async () => {
+    const code = newInviteCode(); make.disabled = true;
+    try{ await F.setDoc(F.doc(db, 'invites', code), { usedBy: null, created: Date.now() }); try{ await navigator.clipboard.writeText(showCode(code)); }catch(e){} toast(`Code ${showCode(code)} created and copied.`); }
+    catch(e){ toast('Couldn\'t create a code: ' + (e.message || e)); }
+    renderInvites();
+  };
+  ctl.appendChild(make);
+  rows.forEach(r => {
+    const row = el('div', 'invrow'), used = !!r.usedBy;
+    const when = used && r.usedAt && r.usedAt.toDate ? r.usedAt.toDate().toLocaleDateString() : '';
+    row.append(el('code', used ? 'used' : '', showCode(r.code)), el('span', 'st', used ? 'Used ' + when : 'Unused'));
+    if(!used){
+      const cp = el('button', 'ghost sm', 'Copy'); cp.type = 'button'; cp.onclick = () => { navigator.clipboard.writeText(showCode(r.code)).then(() => toast('Copied.'), () => toast(showCode(r.code))); };
+      const del = el('button', 'ghost sm', 'Delete'); del.type = 'button'; del.onclick = async () => { try{ await F.deleteDoc(F.doc(db, 'invites', r.code)); }catch(e){} renderInvites(); };
+      row.append(cp, del);
+    }
+    ctl.appendChild(row);
+  });
+  box.append(lbl, ctl);
+}
 function renderAccount(){
   renderMeChip();
   const box = $('#account'); box.innerHTML = '';
   if(!FIREBASE_CONFIG) return;
   if(!sync.user){
-    const b = document.createElement('button'); b.className = 'ghost'; b.textContent = 'Sign in with Google';
-    b.onclick = signIn; box.appendChild(b); return;
+    const b = document.createElement('button'); b.className = 'ghost'; b.textContent = 'Log in';
+    b.onclick = () => showLanding(true); box.appendChild(b); return;
   }
   if(social && social.me){ const pic = pfpEl(social.me, 'small'); pic.title = 'Signed in as @' + social.me.username; box.appendChild(pic);
     const w = document.createElement('span'); w.className = 'who'; w.textContent = '@' + social.me.username; box.appendChild(w); }
@@ -4546,12 +4883,7 @@ function avatar(u){
 }
 // Home page: sign-in choices for guests, or "signed in as" with Open and Log out
 function renderLanding(){
-  const u = sync.user;
-  $('#landing').classList.toggle('signed-in', !!u);
-  if(!u) return;
-  $('#landingAvatar').replaceChildren(pfpEl(social && social.me, 'big'));
-  $('#landingName').textContent = social && social.me ? 'Signed in as @' + social.me.username : 'Signed in';
-  $('#landingEmail').textContent = social && social.me ? '' : 'Set up your username and picture in Friends → My profile.';
+  $('#landing').classList.toggle('signed-in', !!sync.user);   // signed in: "Open TTracker" and "Log out" instead of "Log in" and "Sign up"
 }
 // A short log of sign-in events on this device (kept 12), so a surprise sign-out can be traced: what showed the sign-in screen and when
 function logAuth(ev){ try{ const l = store.get('tt.authLog', []) || []; l.push([Date.now(), ev]); store.set('tt.authLog', l.slice(-12)); }catch(e){} }
@@ -4599,6 +4931,38 @@ $('#drawer').onclick = e => {
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && $('#drawer').classList.contains('open')){ e.stopImmediatePropagation(); setDrawer(false); } }, true);
 $('#openApp').onclick = () => showLanding(false);
 $('#landingLogout').onclick = () => signOut();
+/* Invite-only: a Google login only gets in if the account is a member (members/{uid} exists, made by redeeming a one-time code).
+   Membership is checked by reading users/{uid}, which the rules allow to members only. */
+async function isMember(user){
+  if(store.get('tt.memberUid', null) === user.uid) return true;   // already confirmed on this device (the rules still check every request)
+  const { F, db } = sync.fb;
+  try{ await F.getDoc(F.doc(db, 'users', user.uid)); store.set('tt.memberUid', user.uid); return true; }
+  catch(e){ if(e && e.code === 'permission-denied') return false; throw e; }
+}
+async function redeemInvite(user, raw){
+  const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), { F, db } = sync.fb;
+  const b = F.writeBatch(db);   // both writes or neither: the code is used up exactly when the membership is created
+  b.set(F.doc(db, 'members', user.uid), { code, at: F.serverTimestamp() });
+  b.update(F.doc(db, 'invites', code), { usedBy: user.uid, usedAt: F.serverTimestamp() });
+  await b.commit();
+}
+async function admit(user){
+  const code = sessionStorage.getItem('tt.pendingCode'); let msg = '';
+  try{
+    let ok = await isMember(user);
+    if(!ok && code){
+      try{ await redeemInvite(user, code); store.set('tt.memberUid', user.uid); ok = true; }
+      catch(e){ msg = 'That invite code isn\'t valid, or it has already been used.'; }
+    }
+    if(ok){ sessionStorage.removeItem('tt.pendingCode'); return true; }
+    if(!msg) msg = 'This Google account hasn\'t signed up yet. Enter your invite code and press Sign up with Google.';
+  }catch(e){ msg = 'Couldn\'t check your account: ' + (e.message || e); }
+  sessionStorage.removeItem('tt.pendingCode'); store.del('tt.mode'); store.del('tt.memberUid');
+  try{ await sync.fb.A.signOut(sync.fb.auth); }catch(e){}
+  showLanding(true); $('#landingErr').textContent = msg;
+  return false;
+}
+const normCode = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 async function signIn(){
   $('#landingErr').textContent = '';
   try{
@@ -4626,7 +4990,7 @@ async function signOut(){
   try{ await sync.fb.A.signOut(sync.fb.auth); }catch(e){}
   // Remove this account's data from the browser so the next person starts clean
   await chatImgs.clear();   // the chat's screenshots too
-  ['tt.alarms', 'tt.alarmBase', 'tt.history', 'tt.histBase', 'tt.histDel', 'tt.syncUid', 'tt.mode', 'tt.chat', ...PREF_KEYS].forEach(k => setRaw(k, null));   // device settings (background, alarm switches) stay
+  ['tt.memberUid', 'tt.alarms', 'tt.alarmBase', 'tt.history', 'tt.histBase', 'tt.histDel', 'tt.syncUid', 'tt.mode', 'tt.chat', ...PREF_KEYS].forEach(k => setRaw(k, null));   // device settings (background, alarm switches) stay
   location.reload();
 }
 
@@ -5182,18 +5546,27 @@ function presenceWatch(on){
 function presTicker(on){ clearInterval(presTick); presTick = on ? setInterval(renderFriends, 30e3) : null; }
 SLIDES.falarms = { el:'#falarms', btn:'#friendsBtn', onOpen: () => renderFAlarms() };
 
-$('#googleSignIn').onclick = signIn;
-$('#continueGuest').onclick = () => { store.set('tt.mode', 'guest'); showLanding(false); };
+const lpLogin = () => { sessionStorage.removeItem('tt.pendingCode'); signIn(); };
+const lpSignup = () => { const box = $('#lpSignup'); box.hidden = false; $('#landing').scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => $('#inviteCode').focus({ preventScroll: true }), 250); };
+document.querySelectorAll('#landing [data-lp]').forEach(b => { b.onclick = () => { const a = b.dataset.lp; if(a === 'login') lpLogin(); else if(a === 'signup') lpSignup(); else if(a === 'open') showLanding(false); }; });
+document.querySelectorAll('#landing [data-lp-scroll]').forEach(a => { a.onclick = e => { e.preventDefault(); const t = a.dataset.lpScroll === 'top' ? $('#landing') : $('#' + a.dataset.lpScroll); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
+$('#lpSignupClose').onclick = () => { $('#lpSignup').hidden = true; };
+$('#inviteCode').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('#googleSignUp').click(); } };
+$('#googleSignUp').onclick = () => {
+  const code = normCode($('#inviteCode').value);
+  if(code.length < 8){ $('#landingErr').textContent = 'Enter your invite code first.'; return; }
+  sessionStorage.setItem('tt.pendingCode', code); signIn();
+};
 (async () => {
-  const mode = store.get('tt.mode', null);
+  let mode = store.get('tt.mode', null);
+  if(mode === 'guest'){ store.del('tt.mode'); mode = null; }   // guests are no longer allowed
   if(!FIREBASE_CONFIG){
-    $('#googleSignIn').disabled = true; $('#signInNote').textContent = 'Google sign-in isn\'t set up on this site yet.';
-    if(mode !== 'guest') showLanding(true);
+    document.querySelectorAll('#landing [data-lp=login], #landing [data-lp=signup], #googleSignUp').forEach(b => { b.disabled = true; }); $('#lpSignup').hidden = false; $('#signInNote').textContent = 'Sign-in isn\'t set up on this site yet.';
+    showLanding(true);
     return;
   }
-  if(mode !== 'guest' && mode !== 'google') showLanding(true);
+  if(mode !== 'google') showLanding(true);   // nobody uses the site without logging in
   renderAccount();
-  if(mode === 'guest') return;   // guests only load Firebase if they press Sign in
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}   // asks the browser not to clear this site's storage (your saved login lives there)
   try{ await loadFirebase(); }
   catch(e){
