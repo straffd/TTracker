@@ -578,6 +578,7 @@ section{padding:72px 0}
 /* Matches: replaces the chat (same look: it's see-through to the background picture) and slides down from the top.
    The time | PNL tab and the Bets / History / PNL panels still sit over it, like they do over the chat. */
 .fullslide{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:rgba(8,10,12,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#ebe9e4;--text:#ebe9e4;--muted:#9aa0a8;--line:rgba(255,255,255,.09);--mgold:#e8c547;--mgreen:#4ade80;--mred:#f87171;transform:translateY(-100%);visibility:hidden;transition:transform .3s ease,visibility 0s .3s,margin-right .25s}
+html.phone #matches.sheet-only{z-index:40}   /* above a full-screen panel (Friends, History) */
 #matches.sheet-only{transform:none;transition:none;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none} #matches.sheet-only .mfilters,#matches.sheet-only .fs-body,#matches.sheet-only .fs-foot{display:none} #matches.sheet-only .mdetail{pointer-events:auto}   /* opened from an alarm: only the sheet shows, over the page */
 .fullslide.open{transform:none;visibility:visible;transition:transform .3s ease,visibility 0s,margin-right .25s}
 .main.pnl-open .fullslide{margin-right:var(--pnl-w,0px)}
@@ -3169,7 +3170,12 @@ function renderHistory(){
     if(S.own){
       c.onclick = () => openSettle({ play: p });
       c.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openSettle({ play: p }); } };
-    } else { c.removeAttribute('role'); c.tabIndex = -1; c.setAttribute('aria-label', `${p.name}, ${p.result}`); }
+    } else {   // a friend's settled bet: opens the match sheet with their pick and result
+      const who = (S.card && S.card.username) || (social.cards.get(social.view) || {}).username || '';
+      c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', `${p.name}, ${p.result}: details`); c.style.cursor = 'pointer';
+      c.onclick = () => openFriendBet(p, who);
+      c.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openFriendBet(p, who); } };
+    }
     list.appendChild(c);
   }
 }
@@ -3508,7 +3514,7 @@ function renderMatches(){
   if(matchesErr) box.appendChild(el('div', 'empty matcherr', matchesErr));
   if(!matchesData){ if(!matchesErr) box.appendChild(el('div', 'empty', 'Loading matches…')); return; }
   if(!list.length){ box.appendChild(el('div', 'empty', (matchesData.matches || []).length ? 'No matches fit these filters. Open Filters and press Reset.' : 'No upcoming matches in TT Elite, Czech Liga Pro or TT Cup right now.')); return; }
-  if(detailAlarm){ /* the sheet was opened from an alarm: keep its own match */ }
+  if(detailAlarm || detailFriend){ /* the sheet was opened from an alarm or a friend's bet: keep its own match */ }
   else if(detailIdx >= 0){ const cur = detailList[detailIdx]; detailList = list; detailIdx = cur ? list.findIndex(x => x.id === cur.id) : -1; if(detailIdx < 0) closeDetail(); }
   else detailList = list;
   let day = '', i = 0;
@@ -3738,7 +3744,7 @@ function renderDetailBody(m, data){
   secs.lineTxt(); refresh('h2h', 'key', 'roll', 'form', 'edge', 'spread', 'set1', 'hist');
 }
 
-let detailAlarm = null;
+let detailAlarm = null, detailFriend = null;   // detailFriend: { p, username } when the sheet was opened from a friend's bet
 // The alarm block at the top of the sheet when it was opened from an alarm: the pick, its tags (editable) and the screenshot
 function fillTagBox(box, a){
   box.textContent = ''; const on = new Set(a.tags || []);
@@ -3754,6 +3760,21 @@ function fillTagBox(box, a){
   wrap.append(inp, add); box.appendChild(wrap);
 }
 function mdLead(body){
+  if(detailFriend){   // a friend's bet: their pick and result, read only
+    const { p, username } = detailFriend, sec = mdCard(`@${username}'s bet`); sec.classList.add('md-alarm');
+    const card = el('div', 'md-card'); sec.appendChild(card);
+    const row = (k, v, cls) => { const r = el('div', 'md-row'); r.append(el('span', '', k), el('b', cls || '', v)); card.appendChild(r); };
+    const res = p.result || p.status, done = res === 'cash' || res === 'chalk';
+    row('Pick', `${['OVER', 'UNDER'].includes(p.side) ? p.side : '—'}${p.line ? ' · ' + [fixOuLine(p.line, p.ouPct, p.h2h), p.ouPct].filter(Boolean).join(' · ') : ''}`, p.side === 'UNDER' ? 'r' : 'g');
+    if(done){ const pl = 'pl' in p ? p.pl : res === 'cash' ? (p.units || 0) * ((p.odds || 1) - 1) : -(p.units || 0);
+      row('Result', `${res === 'cash' ? 'Cash' : 'Chalk'} · ${unitText(pl)}`, res === 'cash' ? 'g' : 'r'); }
+    else row('Status', 'Upcoming', 'dim');
+    if(p.odds) row('Odds', String(p.odds));
+    if(+p.units > 0) row('Units', fmtU(+p.units));
+    if(p.edge != null) row('Edge', p.edge + '%', 'gold');
+    const chips = friendChips(p); if(chips.length){ const tb = el('div', 'tagbar'); chips.forEach(c => tb.appendChild(c)); card.appendChild(tb); }
+    body.appendChild(sec); return;
+  }
   if(!detailAlarm) return;
   const a = alarms.find(x => x.id === detailAlarm.id) || detailAlarm, sec = mdCard('Your alarm'); sec.classList.add('md-alarm');
   const card = el('div', 'md-card'); sec.appendChild(card);
@@ -3780,9 +3801,20 @@ async function openAlarmDetail(a){
   if(!m){ const [h, w] = String(a.name).split(/\s+vs\.?\s+/i); m = { id: 'alarm-' + a.id, home: h || a.name, away: w || '', league: a.league || '', time: a.start, hid: a.hid || '', aid: a.aid || '' }; }
   detailList = [m]; openDetail(0, a);
 }
-function openDetail(i, alarm){
+// A click on a friend's bet: the sheet for that match, with their pick and result at the top (the match is found in the list, or built from the bet)
+async function openFriendBet(p, username){
+  const mt = $('#matches'); clearTimeout(sheetTimer);
+  if(detailFriend && detailFriend.p.name === p.name && detailFriend.p.start === p.start && detailIdx >= 0) return closeDetail();   // the same bet again closes it
+  if(!mt.classList.contains('open')){ sheetOnly = true; mt.classList.add('open', 'sheet-only'); mt.setAttribute('aria-hidden', 'false'); }
+  if(!matchesData){ try{ await loadMatches(); }catch(e){} }
+  const ms = (matchesData && matchesData.matches) || [];
+  let m = ms.find(x => sameMatch(p.name, p.start, `${x.home} vs ${x.away}`, x.time, 45 * 60e3));
+  if(!m){ const [h, w] = String(p.name).split(/\s+vs\.?\s+/i); m = { id: 'friend-' + p.start + '-' + p.name, home: h || p.name, away: w || '', league: p.league || '', time: p.start, hid: p.hid || '', aid: p.aid || '' }; }
+  detailList = [m]; openDetail(0, null, { p, username });
+}
+function openDetail(i, alarm, friend){
   const m = detailList[i]; if(!m) return;
-  detailAlarm = alarm || null; $('#mdSave').hidden = !!detailAlarm;   // opened from an alarm: it shows that alarm's tags and picture, and has nothing to add
+  detailAlarm = alarm || null; detailFriend = friend || null; $('#mdSave').hidden = !!detailAlarm;   // opened from an alarm: it shows that alarm's tags and picture, and has nothing to add
   detailIdx = i; detailPick = null; const sheet = $('#mDetail');
   $('#mdTitle').textContent = ''; $('#mdTitle').append(`${m.home} `, el('span', 'vs', 'vs'), ` ${m.away}`);
   const meta = $('#mdMeta'); meta.textContent = ''; meta.append(el('span', 'md-lg', m.league), el('span', m.time < Date.now() ? 'md-live' : 'md-start', m.time < Date.now() ? 'Live now' : `Starts ${fmtTime(m.time)}`));
@@ -3798,7 +3830,7 @@ function openDetail(i, alarm){
     detailCache.set(key, { at: Date.now(), data: j }); renderDetailBody(m, j);
   }).catch(() => { if(detailIdx === i){ body.textContent = ''; mdLead(body); body.appendChild(el('div', 'empty matcherr', 'Couldn\'t load the head-to-head.')); } });
 }
-function closeDetail(){ const fromAlarm = detailAlarm; detailAlarm = null; if(sheetOnly){ sheetOnly = false; clearTimeout(sheetTimer); sheetTimer = setTimeout(() => { const mt = $('#matches'); if(!sheetOnly){ mt.style.transition = 'none'; mt.classList.remove('open', 'sheet-only'); mt.setAttribute('aria-hidden', 'true'); void mt.offsetWidth; mt.style.transition = ''; } }, 300); }   /* after the sheet has slid out to the side */ detailIdx = -1; const s = $('#mDetail'); s.classList.remove('open'); s.setAttribute('aria-hidden', 'true'); $('.chat').classList.remove('md-open'); $('#mdSave').hidden = false; }
+function closeDetail(){ const fromAlarm = detailAlarm; detailAlarm = null; detailFriend = null; if(sheetOnly){ sheetOnly = false; clearTimeout(sheetTimer); sheetTimer = setTimeout(() => { const mt = $('#matches'); if(!sheetOnly){ mt.style.transition = 'none'; mt.classList.remove('open', 'sheet-only'); mt.setAttribute('aria-hidden', 'true'); void mt.offsetWidth; mt.style.transition = ''; } }, 300); }   /* after the sheet has slid out to the side */ detailIdx = -1; const s = $('#mDetail'); s.classList.remove('open'); s.setAttribute('aria-hidden', 'true'); $('.chat').classList.remove('md-open'); $('#mdSave').hidden = false; }
 $('#mdClose').onclick = closeDetail;
 $('#mdPrev').onclick = () => openDetail(detailIdx - 1);
 $('#mdNext').onclick = () => openDetail(detailIdx + 1);
@@ -5466,7 +5498,11 @@ function friendPlayCard(p, username){
   cp.disabled = have || started || !!p.manual;
   if(started && !have) cp.title = 'This match has already started';
   else if(p.manual && !have) cp.title = `@${username} typed this bet in, so it can't be copied`;
+  cp.addEventListener('click', e => e.stopPropagation());   // Copy copies, it doesn't open the sheet
   card.children[3].replaceWith(cp);
+  card.tabIndex = 0; card.setAttribute('role', 'button'); card.setAttribute('aria-label', `${p.name}: details`); card.style.cursor = 'pointer';
+  card.onclick = () => openFriendBet(p, username);
+  card.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openFriendBet(p, username); } };
   return card;
 }
 const canCopy = (p, mine) => p.status === 'upcoming' && p.start > Date.now() && !p.manual && !mine.has(playKey(p.name, p.start));
