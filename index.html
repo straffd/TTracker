@@ -595,6 +595,10 @@ html.phone #matches.sheet-only{z-index:40}   /* above a full-screen panel (Frien
 .fullslide .mvsl::before,.fullslide .mvsl::after{content:"";height:1px;background:rgba(255,255,255,.14);flex:1}
 .fullslide .mvsl::before{max-width:60px}
 .fullslide .mleague{align-self:flex-start;margin-top:2px;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.09);color:#aeb5c2;font:700 11px var(--sans);letter-spacing:.04em}
+.fullslide .mlrow{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
+.fullslide .mlrow .mleague{white-space:nowrap}
+.fullslide .mlrow .faces{margin-left:6px;padding-top:2px;padding-bottom:2px}
+.fullslide .mfacelist{margin:0 6px 8px}
 .fullslide .mtime{font:700 16px var(--sans);color:#fff;font-variant-numeric:tabular-nums;text-align:center}
 .fullslide .mpts{line-height:1.25} .fullslide .mpts b{font:700 17px var(--sans);color:#fff} .fullslide .mpts .u{margin-left:2px;font:500 12px var(--sans);color:#8a94a6} .fullslide .mpts .d{font:500 12px var(--sans);color:#6b7385}
 .fullslide .mc1,.fullslide .mc2{display:flex;flex-direction:column;gap:2px;font:700 13px var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -3547,10 +3551,11 @@ function renderMatches(){
     row.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); detailList = list; openDetail(idx); } };
     const names = el('div', 'mnames'), lg = el('span', 'mleague', m.league); lg.dataset.l = m.league;
     const vs = el('div', 'mvsl'); vs.appendChild(el('span', '', 'VS'));
-    names.append(el('b', '', m.home), vs, el('b', '', m.away), lg);
+    const lrow = el('div', 'mlrow'); lrow.append(lg, el('span', 'mfaces'));   // friends on this match go beside the competition
+    names.append(el('b', '', m.home), vs, el('b', '', m.away), lrow);
     const edge = el('div', 'medge'); edge.append(el('span', 'ev none', '- - -'));   // filled in by fillStats
     row.append(names, el('div', 'mtime', fmtTime(m.time)), el('div', 'mpts'), el('div', 'mc1'), el('div', 'mc2'), edge);
-    box.appendChild(row); markMine(row);
+    box.appendChild(row); markMine(row); markFriends(row);
     if(m.hid && m.aid){
       if(!matchStats.has(m.id)){ matchStats.set(m.id, null); statQueue.push(m); }
       fillStats(m, row);
@@ -5293,7 +5298,7 @@ function syncBells(){
       const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       social.fplays.set(uid, docs);
       if(bellOn(uid)) bellSnapshot(uid, docs);
-      clearTimeout(social.faceTimer); social.faceTimer = setTimeout(render, 200);
+      clearTimeout(social.faceTimer); social.faceTimer = setTimeout(() => { render(); markFriends(); }, 200);
     }));
   });
   render();
@@ -5311,11 +5316,39 @@ function friendsOn(a){
   return out;
 }
 const facesOpen = new Set();   // bet ids whose friend list is dropped down
-function faceRow(a){
-  const fs = friendsOn(a); if(!fs.length) return null;
+// Friends who have a match from the Matches list as a bet (same players, start within 45 min, like your own highlighted rows)
+function friendsOnMatch(m, recent){
+  if(!social || !social.fplays || !social.fplays.size) return [];
+  const name = `${m.home} vs ${m.away}`, out = [];
+  social.fplays.forEach((docs, uid) => {
+    if(!friendOf(uid)) return;
+    const mine = (recent ? recent.get(uid) : docs).filter(p => p.start && sameMatch(p.name, p.start, name, m.time, 45 * 60e3)); if(!mine.length) return;
+    const p = mine.find(x => x.status !== 'upcoming') || mine[0];
+    out.push({ uid, card: social.cards.get(uid) || { username:'…' }, status: p.status, play: p });
+  });
+  return out;
+}
+// The faces under a match's competition in the Matches list (click them for who's on it), like on your bets
+function markFriends(one){
+  const rows = one ? [one] : [...document.querySelectorAll('#matchesBody .mrow')], ms = (matchesData && matchesData.matches) || [];
+  const from = Date.now() - 3 * 3600e3, recent = new Map();   // only plays near now are worth comparing
+  if(social && social.fplays) social.fplays.forEach((docs, uid) => recent.set(uid, docs.filter(p => p.start > from)));
+  rows.forEach(r => {
+    const m = ms.find(x => String(x.id) === r.dataset.mid), slot = r.querySelector('.mfaces'); if(!m || !slot) return;
+    const a = { id: 'm:' + m.id, name: `${m.home} vs ${m.away}`, start: m.time, side: '' }, fs = friendsOnMatch(m, recent);
+    const draw = () => {
+      slot.textContent = ''; const f = faceRow(a, fs, draw); if(f) slot.appendChild(f);
+      const old = r.nextElementSibling; if(old && old.classList.contains('mfacelist')) old.remove();
+      const l = faceList(a, fs); if(l){ l.classList.add('mfacelist'); r.after(l); }
+    };
+    draw();
+  });
+}
+function faceRow(a, fs = friendsOn(a), redraw = render){
+  if(!fs.length) return null;
   const row = el('button', 'faces'); row.type = 'button';
   row.setAttribute('aria-expanded', facesOpen.has(a.id)); row.setAttribute('aria-label', `${fs.length} friend${fs.length === 1 ? '' : 's'} on this bet: show who`);
-  row.onclick = e => { e.stopPropagation(); facesOpen.has(a.id) ? facesOpen.delete(a.id) : facesOpen.add(a.id); render(); };
+  row.onclick = e => { e.stopPropagation(); facesOpen.has(a.id) ? facesOpen.delete(a.id) : facesOpen.add(a.id); redraw(); };
   fs.slice(0, 6).forEach(f => {
     const w = el('span', 'face' + (f.status === 'cash' || f.status === 'chalk' ? ' ' + f.status : ''));
     w.title = '@' + f.card.username + (f.status === 'cash' ? ': cashed' : f.status === 'chalk' ? ': chalked' : ' has this bet');
@@ -5328,8 +5361,8 @@ function faceRow(a){
   return row;
 }
 // The dropped-down list: everyone on the play, how theirs went, and their side if it differs from yours
-function faceList(a){
-  const fs = friendsOn(a); if(!fs.length || !facesOpen.has(a.id)) return null;
+function faceList(a, fs = friendsOn(a)){
+  if(!fs.length || !facesOpen.has(a.id)) return null;
   const box = el('div', 'facelist'); box.onclick = e => e.stopPropagation();
   box.appendChild(el('div', 'fl-head', `${fs.length} friend${fs.length === 1 ? '' : 's'} on this play`));
   const order = { cash:0, chalk:1, void:2, upcoming:3 };
