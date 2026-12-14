@@ -4085,7 +4085,7 @@ function renderCalendar(view, days, tk){
     h.textContent = (whole ? new Date(m0).toLocaleDateString([], { month:'long', year:'numeric' })
       : keyDate(pnlSel).toLocaleDateString([], { weekday:'long', day:'numeric', month:'long' })) + ` · ${count} · ${S.txt(sel.pl)}`; list.appendChild(h);
     if(whole && !mp.length) list.appendChild(el('div', 'empty', 'No settled bets this month yet.'));
-    sel.plays.slice().sort((a, b) => a.start - b.start).forEach(p => {
+    sel.plays.slice().sort((a, b) => whole ? a.start - b.start : b.start - a.start || (b.settled || 0) - (a.settled || 0)).forEach(p => {   // a clicked day: newest at the top; the whole month stays oldest first
       const it = document.createElement('div'), pl = S.val(p); it.className = 'it';
       it.innerHTML = `<span class="r ${p.result === 'cash' ? 'up' : 'down'}">${p.result === 'cash' ? 'CASH' : 'CHALK'}</span><span class="nm"></span><span class="pl ${plClass(pl)}"></span>`;
       it.querySelector('.nm').textContent = `${whole ? new Date(p.start).toLocaleDateString([], { day:'numeric', month:'short' }) + ', ' : ''}${fmtTime(p.start)} · ${p.name}`; it.querySelector('.pl').textContent = S.txt(pl);
