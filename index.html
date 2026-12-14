@@ -1497,8 +1497,9 @@ html.phone .alpha-note{display:inline}
         <button class="chalk" id="pickChalk" aria-pressed="false">CHALK</button>
       </div>
       <div class="field"><label for="settleOdds">Odds (decimal)</label><input id="settleOdds" type="number" min="1.01" step="0.01" inputmode="decimal" placeholder="e.g. 1.85"></div>
-      <div class="field"><label for="settleUnits">Units placed</label><input id="settleUnits" type="number" min="0.01" step="0.1" inputmode="decimal" placeholder="e.g. 1"></div>
+      <div class="field"><label for="settleUnits" id="settleUnitsLab">Units placed</label><input id="settleUnits" type="number" min="0.01" step="0.1" inputmode="decimal" placeholder="e.g. 1"></div>
     </div>
+    <div class="typepick"><span>Amount placed in</span><div class="seg" role="group" aria-label="Amount placed in" id="stakeIn"><button data-m="$" title="Type the amount in dollars">$</button><button data-m="u" title="Type the amount in units">u</button></div></div>
     <!-- More than one bet on the match: one slot per bet -->
     <div class="bets" id="betRows" hidden></div>
     <button class="ghost" id="addBet">+ Add another bet</button>
@@ -3006,19 +3007,38 @@ function settle(a, result, odds, units, bets){
 let settling = null;   // { alarm } for a new record, or { play } when editing; bets is set when recording several bets
 function openSettle({ alarm, play, result, multi }){
   if(play) play = plays.find(x => x.id === play.id) || play;   // the list on screen can hold an older copy (after a sync); always edit the live entry
-  settling = { alarm, play, result: play ? play.result : result, bets: null };
-  const src = play || alarm;
+  settling = { alarm, play, result: play ? play.result : result, bets: null, money: stakeMode(), uv: play ? uvAt(play) : unitValue() };
+  const src = play || alarm; showStakeIn();
   settling.side = playType(src); showType();
   $('#settleTitle').textContent = src.name;
   $('#settleOdds').value = play ? (play.odds || '') : defOdds();   // a new result starts with your default odds
-  $('#settleUnits').value = play ? play.units : unitsFor(alarm);
+  $('#settleUnits').value = shownStake(play ? play.units : unitsFor(alarm));
   $('#settleDelete').hidden = !play;
   $('#settleSave').textContent = play ? 'Save changes' : 'Save to history';
-  if(play && Array.isArray(play.bets) && play.bets.length) settling.bets = play.bets.map(b => ({ ...b, type: b.type ?? settling.side }));
-  else if(multi) settling.bets = [{ result:'cash', odds:defOdds(), units:unitsFor(alarm), type:settling.side }, { result:'cash', odds:defOdds(), units:unitsFor(alarm), type:settling.side }];
+  if(play && Array.isArray(play.bets) && play.bets.length) settling.bets = play.bets.map(b => ({ ...b, units: shownStake(b.units), type: b.type ?? settling.side }));
+  else if(multi) settling.bets = [{ result:'cash', odds:defOdds(), units:shownStake(unitsFor(alarm)), type:settling.side }, { result:'cash', odds:defOdds(), units:shownStake(unitsFor(alarm)), type:settling.side }];
   showBets(); pickResult(settling.result); openModal('#settleModal');
   setTimeout(() => (settling.bets ? $('#betRows input') : settling.result === 'cash' && !$('#settleOdds').value ? $('#settleOdds') : $('#settleUnits')).focus(), 50);
 }
+/* The amount placed can be typed in dollars or units ($ | u, remembered on this device; it starts as the P/L display).
+   It's always saved as units: dollars ÷ the unit value (a new result's is today's; an edited one keeps its own). */
+const stakeMode = () => { const m = store.get('tt.stakeIn', null); return m === '$' || m === 'u' ? m : inDollars() ? '$' : 'u'; };
+const shownStake = u => !(+u > 0) ? (u ?? '') : settling.money === '$' ? Math.round(+u * settling.uv * 100) / 100 : +u;   // units → what the box shows
+const stakeUnits = v => settling.money === '$' ? Math.round(+v / settling.uv * 1e4) / 1e4 : +v;   // what was typed → units
+function showStakeIn(){
+  [...$('#stakeIn').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === settling.money));
+  const d = settling.money === '$';
+  $('#settleUnitsLab').textContent = d ? 'Amount placed ($)' : 'Units placed';
+  $('#settleUnits').placeholder = d ? 'e.g. ' + +(settling.uv).toFixed(2) : 'e.g. 1'; $('#settleUnits').step = d ? '1' : '0.1';
+}
+$('#stakeIn').onclick = e => {
+  const b = e.target.closest('button'); if(!b || !settling || b.dataset.m === settling.money) return;
+  const v = $('#settleUnits').value, toU = x => x === '' || x == null ? x : stakeUnits(x);   // keep what's typed, in the other measure
+  const u = toU(v), bu = settling.bets ? settling.bets.map(x => toU(x.units)) : null;
+  settling.money = b.dataset.m; store.set('tt.stakeIn', settling.money);
+  $('#settleUnits').value = u === '' ? '' : shownStake(u); if(bu) settling.bets.forEach((x, i) => x.units = bu[i] === '' ? '' : shownStake(bu[i]));
+  showStakeIn(); showBets();
+};
 function showType(){ [...$('#settleType').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.s === settling.side)); }
 $('#settleType').onclick = e => { const b = e.target.closest('button'); if(!b) return; settling.side = settling.side === b.dataset.s ? '' : b.dataset.s; showType(); };
 // the chosen play type goes onto the bet (new) or the history entry (editing) when it's saved
@@ -3053,15 +3073,15 @@ function showBets(){
     if(b.result !== 'cash') odds.style.opacity = '.5';
     const rm = el('button', 'close rm', '×'); rm.title = 'Remove this bet'; rm.setAttribute('aria-label', `Remove bet ${i + 1}`);
     rm.onclick = () => { settling.bets.splice(i, 1); if(!settling.bets.length) settling.bets = null; showBets(); };
-    row.append(pick, tp, odds, field('units', 'Units', { min:'0.01', step:'0.1', placeholder:'e.g. 1' }), rm);
+    row.append(pick, tp, odds, settling.money === '$' ? field('units', 'Amount ($)', { min:'0.01', step:'1', placeholder:'e.g. ' + +(settling.uv).toFixed(2) }) : field('units', 'Units', { min:'0.01', step:'0.1', placeholder:'e.g. 1' }), rm);
     box.appendChild(row);
   });
   settleProfit();
 }
 $('#addBet').onclick = () => {
   // from a single bet, keep what was typed as the first slot
-  if(!settling.bets) settling.bets = [{ result: settling.result, odds: $('#settleOdds').value, units: $('#settleUnits').value || unitsFor(settling.play || settling.alarm), type: settling.side }];
-  settling.bets.push({ result:'cash', odds: defOdds(), units: unitsFor(settling.play || settling.alarm), type: settling.side });
+  if(!settling.bets) settling.bets = [{ result: settling.result, odds: $('#settleOdds').value, units: $('#settleUnits').value || shownStake(unitsFor(settling.play || settling.alarm)), type: settling.side }];
+  settling.bets.push({ result:'cash', odds: defOdds(), units: shownStake(unitsFor(settling.play || settling.alarm)), type: settling.side });
   showBets(); const ins = $('#betRows').querySelectorAll('.bet:last-child input'); if(ins[0]) ins[0].focus();
 };
 function pickResult(r){
@@ -3072,6 +3092,7 @@ function pickResult(r){
 }
 function settleProfit(){
   const odds = +$('#settleOdds').value, units = +$('#settleUnits').value, el = $('#settleProfit');
+  const fmtPL = n => (n > 0 ? '+' : n < 0 ? '−' : '') + (settling.money === '$' ? '$' + Math.abs(n).toFixed(2) : fmtU(Math.abs(n)) + 'u');   // the same measure as typed
   if(settling.bets){
     const ok = settling.bets.filter(b => +b.units > 0 && (b.result !== 'cash' || +b.odds > 1)), t = ok.reduce((s, b) => s + betPL({ result:b.result, odds:+b.odds, units:+b.units }), 0);
     el.className = 'profit ' + (t < 0 ? 'neg' : 'pos'); el.textContent = ok.length ? `Total ${fmtPL(t)} over ${settling.bets.length} bet${settling.bets.length === 1 ? '' : 's'}` : ''; return;
@@ -3087,9 +3108,9 @@ $('#settleSave').onclick = () => {
   if(settling.play) settling.play = plays.find(x => x.id === settling.play.id) || settling.play;   // a sync may have replaced the list while this was open: save into the live entry
   applyType();
   if(settling.bets) return saveBets();
-  const odds = +$('#settleOdds').value, units = +$('#settleUnits').value, r = settling.result;
+  const odds = +$('#settleOdds').value, units = stakeUnits($('#settleUnits').value), r = settling.result;
   if(r === 'cash' && !(odds > 1)){ $('#settleOdds').focus(); return toast('Enter the decimal odds, e.g. 1.85'); }
-  if(!(units > 0)){ $('#settleUnits').focus(); return toast('Enter the units you placed'); }
+  if(!(units > 0)){ $('#settleUnits').focus(); return toast(settling.money === '$' ? 'Enter the amount you placed' : 'Enter the units you placed'); }
   closeModal($('#settleModal'));
   if(settling.play){
     Object.assign(settling.play, { result: r, odds: r === 'cash' ? odds : (odds > 1 ? odds : null), units }); delete settling.play.bets;
@@ -3099,9 +3120,9 @@ $('#settleSave').onclick = () => {
 function saveBets(){
   const rows = $('#betRows').querySelectorAll('.bet'), bets = [];
   for(let i = 0; i < settling.bets.length; i++){
-    const b = settling.bets[i], odds = +b.odds, units = +b.units, [oi, ui] = rows[i].querySelectorAll('input');
+    const b = settling.bets[i], odds = +b.odds, units = stakeUnits(b.units), [oi, ui] = rows[i].querySelectorAll('input');
     if(b.result === 'cash' && !(odds > 1)){ oi.focus(); return toast(`Enter the decimal odds for bet ${i + 1}, e.g. 1.85`); }
-    if(!(units > 0)){ ui.focus(); return toast(`Enter the units for bet ${i + 1}`); }
+    if(!(units > 0)){ ui.focus(); return toast(`Enter the ${settling.money === '$' ? 'amount' : 'units'} for bet ${i + 1}`); }
     bets.push({ result: b.result, odds: odds > 1 ? odds : null, units, type: b.type || '' });
   }
   settling.side = bets[0].type; applyType();   // the match itself takes the first bet's type; each bet keeps its own
