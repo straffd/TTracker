@@ -623,6 +623,16 @@ html.phone #matches.sheet-only{z-index:40}   /* above a full-screen panel (Frien
 .md-body{flex:1;overflow:auto;padding:4px 16px 24px;color:#e6e8ec}
 .md-sec{margin:14px 0} .md-sec h5{margin:0 0 7px;font:700 10px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:#8a94a6}
 .md-card{padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+/* Best plays: a short ranked list under Add alarm */
+.md-best{margin:12px 0 0;padding:4px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.md-best .bp{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.07)}
+.md-best .bp:first-child{border-top:0}
+.md-best .bp-k{display:flex;align-items:center;gap:6px;font:700 13px var(--sans);color:#fff;white-space:nowrap}
+.md-best .bp-best{padding:1px 6px;border-radius:5px;background:#d6b04a;color:#14161a;font:800 9px var(--sans);letter-spacing:.06em}
+.md-best .bp-why{font:500 11px var(--sans);color:#8a94a6;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.md-best .bp-p{font:800 14px var(--sans);font-variant-numeric:tabular-nums;color:#6b7385}
+.md-best .bp-p.g{color:#34d86f} .md-best .bp-p.y{color:#d6b04a}
+.md-best .bp.dim .bp-k{color:#8a94a6}
 .md-note{margin:7px 2px 0;font:500 11px var(--sans);color:#6b7385}
 .md-big{display:flex;justify-content:center;align-items:baseline;gap:10px;font:700 30px var(--cond)} .md-big i{color:#6b7385;font-style:normal} .g{color:#34d86f} .r{color:#ff5d5d} .gold{color:var(--gold)} .dim{color:#8a94a6}
 .md-sub{text-align:center;margin:2px 0 10px;font:500 11px var(--sans);color:#6b7385}
@@ -3613,7 +3623,50 @@ function renderDetailBody(m, data){
       split: spl, splitN: ns, s1over: wl.filter(x => x.sets[0][0] + x.sets[0][1] > 18.5).length, s1n: ns, full: all.filter(x => Math.min(x.x, x.y) === Math.max(x.x, x.y) - 1).length });
     return ec ? `${ec.e}% ${ec.side}` : '—';
   };
-  secs.edge = () => secs.h2h();
+  secs.edge = () => { secs.h2h(); secs.best(); };
+
+  // --- best plays: Over / Under at the line, first set over 18.5, and a sweep (3–0 either way), best first
+  const best = el('div', 'md-best'); body.appendChild(best);
+  const rec = data.recent || null, now = Date.now() / 1000;   // each player's latest matches against other players: { t, w, l, s1 }
+  const share = (list, f) => list.length ? list.filter(f).length / list.length : null;
+  const mix = (...pairs) => { const ok = pairs.filter(([v]) => v != null), tw = ok.reduce((t, [, w]) => t + w, 0); return tw ? ok.reduce((t, [v, w]) => t + v * w, 0) / tw : null; };
+  const today = list => (list || []).filter(x => x.t > now - 12 * 3600);   // "on the day": their last 12 hours
+  const dayRec = list => { const d = today(list); return d.length ? `${d.filter(x => x.w > x.l).length}–${d.filter(x => x.w < x.l).length}` : null; };
+  // a player's rate in their recent matches, today's matches counting double
+  const formRate = (list, f) => { if(!list || list.length < 5) return null; let a = 0, t = 0; list.forEach(x => { const w = x.t > now - 12 * 3600 ? 2 : 1; t += w; if(f(x)) a += w; }); return a / t; };
+  const sweepsH2H = all.filter(x => Math.min(x.x, x.y) === 0), short = n => n.split(' ')[0];
+  secs.best = () => {
+    best.textContent = '';
+    const L = st.line, l10 = wl.slice(0, 10), plays = [];
+    // Over / Under at the line
+    const ov = wl.filter(x => mdTotal(x) > L).length, over = ov * 2 > ns, hit = x => (mdTotal(x) > L) === over;
+    const ouAll = share(wl, hit), ou10 = share(l10, hit);
+    plays.push({ k: `${over ? 'Over' : 'Under'} ${L.toFixed(1)}`, p: mix([ouAll, .5], [ou10, .5]), lean: .55, strong: .62,
+      why: `H2H ${wl.filter(hit).length}/${ns} · L10 ${l10.filter(hit).length}/${l10.length} · edge ${edgeNow().split(' ')[0]}` });
+    // First set over 18.5
+    const s1 = x => x.sets[0] && x.sets[0][0] + x.sets[0][1] > 18.5;
+    const fr = rec ? [...(rec.h || []), ...(rec.a || [])].filter(x => x.s1 != null) : [];
+    const s1Form = fr.length >= 6 ? formRate(fr, x => x.s1 > 18.5) : null;
+    plays.push({ k: 'O18.5 1st set', p: mix([share(wl, s1), .3], [share(l10, s1), .3], [s1Form, .4]), lean: .55, strong: .62,
+      why: `H2H ${wl.filter(s1).length}/${ns} · L10 ${l10.filter(s1).length}/${l10.length}${s1Form != null ? ` · form ${Math.round(100 * s1Form)}%` : ''}` });
+    // Sweep: H2H 3–0s, plus how often each player sweeps / gets swept lately (today counts double)
+    const sw = x => Math.min(x.x, x.y) === 0, hs = mix([share(all, sw), .5], [share(all.slice(0, 10), sw), .5]);
+    const R = rec ? [rec.h, rec.a] : [null, null];
+    const sweeps = i => formRate(R[i], x => x.w > x.l && x.l === 0), swept = i => formRate(R[i], x => x.w < x.l && x.w === 0);
+    const by = i => { const a = sweeps(i), b = swept(1 - i); return a == null || b == null ? null : (a + b) / 2; };   // player i wins 3–0
+    const rA = by(0), rB = by(1), recentP = rA != null && rB != null ? Math.min(1, rA + rB) : null;
+    const hA = all.filter(x => sw(x) && x.x > x.y).length, hB = sweepsH2H.length - hA;
+    const who = (rA ?? 0) + hA / Math.max(1, n) >= (rB ?? 0) + hB / Math.max(1, n) ? 0 : 1;
+    const days = [dayRec(R[0]), dayRec(R[1])];
+    plays.push({ k: `Sweep · ${short(names[who])}`, p: mix([hs, .5], [recentP, .5]), lean: .36, strong: .45,
+      why: `H2H 3–0s ${sweepsH2H.length}/${n}` + (days[0] || days[1] ? ` · today ${short(names[0])} ${days[0] || '0–0'}, ${short(names[1])} ${days[1] || '0–0'}` : '') });
+    plays.filter(x => x.p != null).sort((a, b) => (b.p - b.lean) - (a.p - a.lean)).forEach((x, i) => {
+      const good = x.p >= x.lean, r = el('div', 'bp' + (good ? '' : ' dim')), key = el('span', 'bp-k', x.k);
+      if(i === 0 && good) key.prepend(el('span', 'bp-best', 'BEST'));
+      r.append(key, el('span', 'bp-why', x.why), el('b', 'bp-p ' + (x.p >= x.strong ? 'g' : good ? 'y' : ''), Math.round(100 * x.p) + '%'));
+      r.title = `${x.k}: ${x.why}`; best.appendChild(r);
+    });
+  };
 
   // --- head to head
   const h = mdCard('Head-to-head'); body.appendChild(h);
@@ -3767,7 +3820,7 @@ function renderDetailBody(m, data){
     });
     if(st.shown < n){ const more = el('button', 'md-more', 'Show More'); more.type = 'button'; more.onclick = () => { st.shown += 8; secs.hist(); }; hist.appendChild(more); }
   };
-  secs.lineTxt(); refresh('h2h', 'key', 'roll', 'form', 'edge', 'spread', 'set1', 'hist');
+  secs.lineTxt(); refresh('best', 'h2h', 'key', 'roll', 'form', 'edge', 'spread', 'set1', 'hist');
 }
 
 let detailAlarm = null, detailFriend = null;   // detailFriend: { p, username } when the sheet was opened from a friend's bet
