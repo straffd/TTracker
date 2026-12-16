@@ -3006,7 +3006,11 @@ function botUnitsPrefs(){ $('#botUnitsOn').checked = store.get('tt.botUnitsOn', 
 $('#botUnitsOn').onchange = e => { store.set('tt.botUnitsOn', e.target.checked); botUnitsPrefs(); if(e.target.checked && !(+store.get('tt.botUnits', 0) > 0)) $('#botUnits').focus(); };
 $('#botUnits').onchange = e => { const u = +e.target.value; store.set('tt.botUnits', u > 0 ? +u.toFixed(2) : 0); botUnitsPrefs(); };
 botUnitsPrefs();
-function savePlays(){ store.set('tt.history', plays); render(); tickTracker(); renderPnl(); if(typeof renderLeaderboard === 'function') renderLeaderboard(); }
+function savePlays(){
+  // a bet that changed gets the time of the change, so when two devices hold different copies the later edit wins (see mergeHistory)
+  const before = new Map((store.get('tt.history', []) || []).map(p => [p.id, JSON.stringify(p)])), now = Date.now();
+  plays.forEach(p => { const o = before.get(p.id); if(o !== undefined && o !== JSON.stringify(p)) p.edited = now; });
+  store.set('tt.history', plays); render(); tickTracker(); renderPnl(); if(typeof renderLeaderboard === 'function') renderLeaderboard(); }
 // Record a finished alarm as a hit (cash) or a loss (chalk); it moves from the alarm list into history
 function settle(a, result, odds, units, bets){
   plays.unshift({ id: a.id, name: a.name, league: a.league || '', start: a.start, side: a.side, line: a.line || '', ouPct: a.ouPct || '',
@@ -4708,6 +4712,10 @@ function mergeHistory(remote){
       const hR = hashStr(R.v);
       if(!L) keep = delHere.has(id) ? null : R.v;                         // deleted here on purpose, or new / missing here: take the server's
       else if(hL !== hR && hL === B) keep = R.v;                          // only the server's copy changed
+      else if(hL !== hR && hR !== B){                                    // both changed, or this device lost track of what it synced:
+        const at = j => { try{ const x = JSON.parse(j); return +x.edited || +x.settled || 0; }catch(e){ return 0; } };
+        if(at(R.v) > at(L)) keep = R.v;                                   // the later edit wins (an old copy can't undo a newer edit)
+      }
     }
     if(keep !== L){ changed = true; if(!L) added = true; }
     if(keep) out.set(id, keep);
@@ -4801,7 +4809,7 @@ async function flush(){
       await F.setDoc(uref, data, { merge:true });
     }
     if(keys.includes('tt.alarms')){
-      if(sync.histReady && dropSettledAlarms()) return flush();   // settled on another device: drop it here instead of re-uploading it
+      if(sync.histReady && dropSettledAlarms()){ keys.forEach(k => sync.pending.add(k)); sync.busy--; return flush(); }   // settled on another device: drop it here instead of re-uploading it (and still send everything else)
       const list = store.get('tt.alarms', []), now = new Map();
       list.forEach(a => { let j = JSON.stringify(a); if(j.length >= MAX_DOC) j = JSON.stringify({ ...a, img:'' }); now.set(a.id, j); });
       const ops = [];
