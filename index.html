@@ -640,7 +640,10 @@ html.phone #matches.sheet-only{z-index:40}   /* above a full-screen panel (Frien
 .md-wr{display:flex;align-items:center;justify-content:space-between;font:500 12px var(--sans);color:#8a94a6;margin-bottom:6px}
 .md-row{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid rgba(255,255,255,.07);font:500 13px var(--sans)} .md-row span{font-weight:700;color:#fff}
 .md-linebox{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:8px;padding:12px} .md-linebox small{font:600 10px var(--sans);color:#6b7385}
-.md-lv{display:flex;flex-direction:column} .md-lv b,.md-spread b{font:700 24px var(--cond);color:#fff} .md-spread{display:flex;flex-direction:column} .md-spread b.r{color:#ff5d5d} .md-spread b.g{color:#34d86f}
+.md-lv{display:flex;flex-direction:column}
+.md-linein{width:72px;padding:0 4px;margin-left:-5px;border:1px solid transparent;border-radius:6px;background:transparent;font:700 24px var(--cond);color:#fff;-moz-appearance:textfield}
+.md-linein:hover{border-color:rgba(255,255,255,.15)} .md-linein:focus{outline:none;border-color:var(--accent,#d6b04a);background:rgba(255,255,255,.05)}
+.md-linein::-webkit-inner-spin-button,.md-linein::-webkit-outer-spin-button{-webkit-appearance:none;margin:0} .md-lv b,.md-spread b{font:700 24px var(--cond);color:#fff} .md-spread{display:flex;flex-direction:column} .md-spread b.r{color:#ff5d5d} .md-spread b.g{color:#34d86f}
 .md-range{-webkit-appearance:none;appearance:none;height:7px;border-radius:4px;background:linear-gradient(90deg,var(--gold,#d6b04a) var(--fill,50%),rgba(255,255,255,.14) var(--fill,50%));outline:none}
 .md-range::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#000;border:2px solid #fff;cursor:pointer} .md-range::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#000;border:2px solid #fff;cursor:pointer}
 .md-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px} .md-stat{padding:14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:5px} .md-stat small{font:700 10px var(--sans);letter-spacing:.07em;color:#8a94a6;text-transform:uppercase} .md-stat b{font:700 28px var(--sans);color:#fff} .md-stat span{font:500 11px var(--sans);color:#6b7385}
@@ -3602,8 +3605,8 @@ function mdSeg(names, cur, on){   // a two-way player switch
 }
 function mdSlider(min, max, value, on){
   const r = el('input'); r.type = 'range'; r.min = min; r.max = max; r.step = 1; r.value = value; r.className = 'md-range';
-  const paint = () => r.style.setProperty('--fill', ((r.value - min) / (max - min) * 100) + '%'); paint();
-  r.oninput = () => { paint(); on(+r.value); }; return r;
+  const paint = () => r.style.setProperty('--fill', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); paint();   // reads the range each time: it can be widened later
+  r.paint = paint; r.oninput = () => { paint(); on(+r.value); }; return r;
 }
 const mdCard = (title, cls) => { const c = el('section', 'md-sec' + (cls ? ' ' + cls : '')); c.appendChild(el('h5', '', title)); return c; };
 
@@ -3689,11 +3692,23 @@ function renderDetailBody(m, data){
   // --- key stats and the line
   const k = mdCard('Key stats — all-time'); body.appendChild(k);
   const lineBox = el('div', 'md-card md-linebox'); k.appendChild(lineBox);
-  const lv = el('div', 'md-lv'); lv.append(el('small', '', 'LINE'), el('b', '', ''));
-  const slider = mdSlider(66, 82, Math.round(st.line - 0.5), v => { st.line = v + 0.5; refresh('key', 'roll', 'form', 'edge', 'set1', 'hist', 'lineTxt'); });
-  const lo = el('small', '', ''), hi = el('small', '', ''); lo.textContent = (+slider.min + .5).toFixed(1); hi.textContent = (+slider.max + .5).toFixed(1);
-  lineBox.append(lv, lo, slider, hi);
-  secs.lineTxt = () => { lv.querySelector('b').textContent = st.line.toFixed(1); };
+  // the line: drag the slider (66.5–82.5), or type any line in the box; a typed line outside the slider widens it to fit
+  const lv = el('div', 'md-lv'), lineIn = el('input', 'md-linein');
+  Object.assign(lineIn, { type: 'number', step: '0.5', min: '1', max: '300', inputMode: 'decimal', title: 'Type any line, e.g. 85.5' }); lineIn.setAttribute('aria-label', 'Line');
+  lv.append(el('small', '', 'LINE'), lineIn);
+  const lineChanged = () => refresh('key', 'roll', 'form', 'edge', 'set1', 'hist', 'lineTxt');
+  const slider = mdSlider(66, 82, Math.round(st.line - 0.5), v => { st.line = v + 0.5; lineChanged(); });
+  const lo = el('small', ''), hi = el('small', '');
+  const fitSlider = () => {   // widen the slider to include the line, then show its ends
+    const v = Math.round(st.line - 0.5);
+    if(v < +slider.min) slider.min = v; if(v > +slider.max) slider.max = v;
+    slider.value = Math.min(+slider.max, Math.max(+slider.min, v)); slider.paint();
+    lo.textContent = (+slider.min + .5).toFixed(1); hi.textContent = (+slider.max + .5).toFixed(1);
+  };
+  const typed = () => { const v = +lineIn.value; if(!(v > 0 && v <= 300)){ secs.lineTxt(); return; } st.line = v; fitSlider(); lineChanged(); };
+  lineIn.onchange = typed; lineIn.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); lineIn.blur(); } };
+  lineBox.append(lv, lo, slider, hi); fitSlider();
+  secs.lineTxt = () => { if(document.activeElement !== lineIn) lineIn.value = +st.line.toFixed(1); };
   const grid = el('div', 'md-grid'); k.appendChild(grid);
   secs.key = () => {
     grid.textContent = '';
