@@ -597,6 +597,7 @@ html.phone #matches.sheet-only{z-index:40}   /* above a full-screen panel (Frien
 .fullslide .mleague{align-self:flex-start;margin-top:2px;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.09);color:#aeb5c2;font:700 11px var(--sans);letter-spacing:.04em}
 .fullslide .mlrow{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
 .fullslide .mlrow .mleague{white-space:nowrap}
+.fullslide .mdelay.live{background:rgba(52,216,111,.15);color:#34d86f}
 .fullslide .mdelay{margin-top:2px;padding:2px 7px;border-radius:6px;background:rgba(255,159,67,.16);color:#ff9f43;font:700 11px var(--sans);letter-spacing:.04em;white-space:nowrap}
 .fullslide .mlrow .faces{margin-left:6px;padding-top:2px;padding-bottom:2px}
 .fullslide .mfacelist{margin:0 6px 8px}
@@ -3553,7 +3554,7 @@ function renderMatches(){
   const box = $('#matchesBody'); if(!box) return;
   const keep = box.scrollTop, token = ++matchesRender;   // a newer render cancels an older one still filling in
   box.textContent = '';
-  const now = Date.now(), list = ((matchesData && matchesData.matches) || []).filter(m => m.time > now - (m.delayed ? 3 * 36e5 : 10 * 60e3)).filter(mfPass);   // running late: kept up to 3 h
+  const now = Date.now(), list = ((matchesData && matchesData.matches) || []).filter(m => m.time > now - (m.delayed || m.live ? 3 * 36e5 : 10 * 60e3)).filter(mfPass);   // running late: kept up to 3 h
   if(matchesErr) box.appendChild(el('div', 'empty matcherr', matchesErr));
   if(!matchesData){ if(!matchesErr) box.appendChild(el('div', 'empty', 'Loading matches…')); return; }
   if(!list.length){ box.appendChild(el('div', 'empty', (matchesData.matches || []).length ? 'No matches fit these filters. Open Filters and press Reset.' : 'No upcoming matches in TT Elite, Czech Liga Pro or TT Cup right now.')); return; }
@@ -3570,7 +3571,8 @@ function renderMatches(){
     const names = el('div', 'mnames'), lg = el('span', 'mleague', m.league); lg.dataset.l = m.league;
     const vs = el('div', 'mvsl'); vs.appendChild(el('span', '', 'VS'));
     const lrow = el('div', 'mlrow'); lrow.append(lg);
-    if(m.delayed || m.time < now - 2 * 60e3){ const dl = el('span', 'mdelay', 'DELAYED'); dl.title = `Still not started: it was due at ${fmtTime(m.time)}`; lrow.appendChild(dl); }   // past its time and not started yet
+    if(m.live){ const lv = el('span', 'mdelay live', 'LIVE'); lv.title = 'Playing now'; lrow.appendChild(lv); }   /* the Worker checked BetsAPI's in-play list */
+    else if(m.time < now - 5 * 60e3 && m.live !== true){   /* 5 min past its start and not live */ const dl = el('span', 'mdelay', 'DELAYED'); dl.title = `Still not started: it was due at ${fmtTime(m.time)}`; lrow.appendChild(dl); }   // past its time and not started yet
     lrow.appendChild(el('span', 'mfaces'));   // friends on this match go beside the competition
     names.append(el('b', '', m.home), vs, el('b', '', m.away), lrow);
     const edge = el('div', 'medge'); edge.append(el('span', 'ev none', '- - -'));   // filled in by fillStats
@@ -3918,7 +3920,8 @@ function openDetail(i, alarm, friend){
   detailAlarm = alarm || null; detailFriend = friend || null; $('#mdSave').hidden = !!detailAlarm;   // opened from an alarm: it shows that alarm's tags and picture, and has nothing to add
   detailIdx = i; detailPick = null; const sheet = $('#mDetail');
   $('#mdTitle').textContent = ''; $('#mdTitle').append(`${m.home} `, el('span', 'vs', 'vs'), ` ${m.away}`);
-  const meta = $('#mdMeta'); meta.textContent = ''; meta.append(el('span', 'md-lg', m.league), el('span', m.time < Date.now() ? 'md-live' : 'md-start', m.time < Date.now() ? 'Live now' : `Starts ${fmtTime(m.time)}`));
+  const meta = $('#mdMeta'); meta.textContent = ''; meta.append(el('span', 'md-lg', m.league), (() => { const late = !m.live && m.time < Date.now() - 5 * 60e3, on = m.live || (m.live === undefined && m.time < Date.now() && !late);
+      return el('span', on ? 'md-live' : 'md-start', on ? 'Live now' : late ? `Delayed · was due ${fmtTime(m.time)}` : m.time < Date.now() ? `Due ${fmtTime(m.time)}` : `Starts ${fmtTime(m.time)}`); })());
   $('#mdPrev').disabled = i <= 0; $('#mdNext').disabled = i >= detailList.length - 1;
   sheet.classList.add('open'); sheet.setAttribute('aria-hidden', 'false'); $('#mdBody').scrollTop = 0; $('.chat').classList.add('md-open');
   if(!m.hid || !m.aid){ const body = $('#mdBody'); body.textContent = ''; mdLead(body); body.appendChild(el('div', 'empty', 'Match not found')); return; }
