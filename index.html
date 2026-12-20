@@ -3973,8 +3973,9 @@ $('#mdSave').onclick = () => {
    starting in the next 4 hours (or the 1–12 chosen beside the switch) is checked against its head-to-head at the O/U line from the filters, in the competitions switched on:
      20–49 meetings: last 20, last 10 and last 5 all at least 70% the same way;
      50+ meetings:   last 50 at least 55%, last 20 and last 10 at least 70%, last 5 at least 40%;
-                     or last 50 and last 20 both at least 70% with the last 10 at least 50%, the last 20 still 60%+ at a line
-                     2 points harder (the cushion), and a meeting in the last 60 days (the last 5 doesn't matter).
+                     or last 50 and last 20 both at least 70% with the last 10 at least 50% and a meeting in the last 60 days
+                     (the last 5 doesn't matter);
+                     or last 50 over 50% with the last 20, 10 and 5 all 70%+ and a meeting in the last 60 days.
    One that fits is added to your Bets like Add alarm does, with the SWEEP tag on an Under when one player has won 3–0 in at least 35% of
    their meetings. Nothing is added twice; a bet you close isn't added again until Auto is switched off and on. */
 let autoAllowed = false, autoTimer = 0;
@@ -4000,16 +4001,16 @@ function autoPick(h, line){
   if(n < 20) return null;
   const rate = r => r && r.n ? (side === 'OVER' ? r.c[k] : r.n - r.c[k]) / r.n : null;
   const l5 = rate(h.r5), l10 = rate(h.r10), l20 = rate(h.r20), l50 = rate(h.r50);
-  // rule 2's extra checks: a cushion (the last 20 still 60%+ at a line 2 points harder) and a meeting in the last 60 days
-  const line2 = side === 'UNDER' ? line - 2 : line + 2, k2 = Math.round(line2 - 66.5);
-  const cushion = k2 >= 0 && k2 <= 16 && h.r20 && h.r20.n ? (side === 'OVER' ? h.r20.c[k2] : h.r20.n - h.r20.c[k2]) / h.r20.n : null;   // off the 66.5–82.5 table: can't tell, so it fails
+  // rules 2 and 3 also need a meeting in the last 60 days (how close they finish to the line you check yourself)
   const recent = h.lastT != null && h.lastT * 1000 >= Date.now() - 60 * 864e5;
   const rule1 = n >= 50 && l50 != null && l50 >= .55 && l20 >= .7 && l10 >= .7 && l5 >= .4;
-  const rule2 = n >= 50 && l50 != null && l50 >= .7 && l20 >= .7 && l10 >= .5 && cushion != null && cushion >= .6 && recent;   // strong last 50 + last 20, last 10 not turned
-  const ok = n >= 50 ? rule1 || rule2 : l20 >= .7 && l10 >= .7 && l5 >= .7;
+  const rule2 = n >= 50 && l50 != null && l50 >= .7 && l20 >= .7 && l10 >= .5 && recent;   // strong last 50 + last 20, last 10 not turned
+  // rule 3: a recent shift. Last 50 just over half, but the last 20, 10 and 5 all 70%+, with a meeting in the last 60 days
+  const rule3 = n >= 50 && l50 != null && l50 > .5 && l20 >= .7 && l10 >= .7 && l5 >= .7 && recent;
+  const ok = n >= 50 ? rule1 || rule2 || rule3 : l20 >= .7 && l10 >= .7 && l5 >= .7;
   if(!ok) return null;
   const sw = h.sweepH != null && h.n ? Math.max(h.sweepH, h.sweepA) / h.n : null;
-  return { side, line, over, under: n - over, n, l5, l10, l20, l50, rule2: !rule1 && rule2, cushion, line2, sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
+  return { side, line, over, under: n - over, n, l5, l10, l20, l50,  sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
 }
 function autoRun(){
   if(!autoOn() || !matchesData || !sync.histReady) return;
@@ -4028,7 +4029,7 @@ function autoRun(){
   if(!added.length) return;
   alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
   const pc = v => v == null ? '—' : Math.round(100 * v) + '%';
-  added.forEach(([a, p]) => addMsg('bot', `Auto added ${a.name} · ${fmtTime(a.start)} · ${p.side} ${p.line.toFixed(1)} · ${p.n >= 50 ? 'L50 ' + pc(p.l50) + ' · ' : ''}L20 ${pc(p.l20)} · L10 ${pc(p.l10)} · L5 ${pc(p.l5)}${p.rule2 ? ` · cushion ${pc(p.cushion)} @${p.line2.toFixed(1)}` : ''}${p.sweep ? ' · SWEEP (' + pc(p.sw) + ' 3–0)' : ''}`));
+  added.forEach(([a, p]) => addMsg('bot', `Auto added ${a.name} · ${fmtTime(a.start)} · ${p.side} ${p.line.toFixed(1)} · ${p.n >= 50 ? 'L50 ' + pc(p.l50) + ' · ' : ''}L20 ${pc(p.l20)} · L10 ${pc(p.l10)} · L5 ${pc(p.l5)}${p.sweep ? ' · SWEEP (' + pc(p.sw) + ' 3–0)' : ''}`));
 }
 buildFilters();
 $('#matchesBtn').onclick = () => setMatches(!$('#matches').classList.contains('open'));
