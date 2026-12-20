@@ -3966,7 +3966,8 @@ $('#mdSave').onclick = () => {
    While the Auto switch is on, every time the match list refreshes (once a minute, also with the Matches list closed) each match
    starting in the next 4 hours is checked against its head-to-head at the O/U line from the filters, in the competitions switched on:
      20–49 meetings: last 20, last 10 and last 5 all at least 70% the same way;
-     50+ meetings:   last 50 at least 60%, last 20 and last 10 at least 70%, last 5 at least 40%.
+     50+ meetings:   last 50 at least 55%, last 20 and last 10 at least 70%, last 5 at least 40%;
+                     or last 50 and last 20 both at least 70% (then the last 10 and last 5 don't matter).
    One that fits is added to your Bets like Add alarm does, with the SWEEP tag on an Under when one player has won 3–0 in at least 35% of
    their meetings. Nothing is added twice; a bet you close isn't added again until Auto is switched off and on. */
 let autoAllowed = false, autoTimer = 0;
@@ -3991,7 +3992,9 @@ function autoPick(h, line){
   if(n < 20) return null;
   const rate = r => r && r.n ? (side === 'OVER' ? r.c[k] : r.n - r.c[k]) / r.n : null;
   const l5 = rate(h.r5), l10 = rate(h.r10), l20 = rate(h.r20), l50 = rate(h.r50);
-  const ok = n >= 50 ? l50 != null && l50 >= .6 && l20 >= .7 && l10 >= .7 && l5 >= .4 : l20 >= .7 && l10 >= .7 && l5 >= .7;
+  const ok = n >= 50
+    ? l50 != null && ((l50 >= .55 && l20 >= .7 && l10 >= .7 && l5 >= .4) || (l50 >= .7 && l20 >= .7))   // a strong last 50 + last 20 needn't wait on the last 10 / 5
+    : l20 >= .7 && l10 >= .7 && l5 >= .7;
   if(!ok) return null;
   const sw = h.sweepH != null && h.n ? Math.max(h.sweepH, h.sweepA) / h.n : null;
   return { side, line, over, under: n - over, n, l5, l10, l20, l50, sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
