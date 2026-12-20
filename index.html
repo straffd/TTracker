@@ -670,6 +670,7 @@ html.tab-left:not(.phone) .mf-top{padding-left:calc(var(--pltab-w, 0px) + 12px)}
 html.tab-right:not(.phone) .mf-top{padding-right:calc(var(--pltab-w, 0px) + 12px)}
 .mf-sf{display:flex}
 .mf-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.mf-chip.mf-auto[aria-pressed="true"]{background:#34d86f;color:#0b1a10}
 .mf-chip{padding:7px 14px;border-radius:999px;border:none;background:rgba(255,255,255,.09);color:#aeb5c2;font:700 12px var(--sans);cursor:pointer} .mf-chip[aria-pressed="true"]{background:#d6b04a;color:#17130a}
 .mf-search{flex:0 1 220px;min-width:110px;padding:7px 12px 7px 15px;border-radius:999px 0 0 999px;border:1px solid rgba(255,255,255,.14);border-right:none;background:rgba(255,255,255,.05);color:#fff;font:500 12px var(--sans);outline:none} .mf-search::placeholder{color:#8a94a6}
 .mf-fbtn{display:inline-flex;align-items:center;gap:7px;border-radius:0 999px 999px 0;background:#d6b04a;color:#17130a} .mf-fbtn[aria-pressed="true"]{box-shadow:0 0 0 2px rgba(214,176,74,.35)}
@@ -1613,7 +1614,9 @@ function tidyMatchAlarms(list){
 }
 /* An alarm you delete is remembered on this device for 30 days. If an older copy of the site (another device, a cached page) uploads it
    again, it is removed here again (and from your account) instead of coming back after every refresh. */
-const rememberDeleted = ids => { const d = store.get('tt.alarmDel', {}) || {}, t = Date.now(); ids.forEach(id => { d[id] = t; }); store.set('tt.alarmDel', d); };
+const rememberDeleted = ids => { const d = store.get('tt.alarmDel', {}) || {}, t = Date.now(); ids.forEach(id => { d[id] = t; }); store.set('tt.alarmDel', d);
+  const au = store.get('tt.auto', null), shut = ids.filter(id => /^auto\d+_/.test(id));   // an Auto bet you closed: not added again until Auto is switched off and on
+  if(au && shut.length){ au.closed = [...new Set([...(au.closed || []), ...shut])].slice(-300); store.set('tt.auto', au); } };
 function purgeDeletedAlarms(){
   const d = store.get('tt.alarmDel', {}) || {}, cut = Date.now() - 30 * 864e5; let pruned = false;
   Object.keys(d).forEach(id => { if(d[id] < cut){ delete d[id]; pruned = true; } });
@@ -3402,6 +3405,7 @@ function useBoard(j){
   matchesData = j;
   (j.matches || []).forEach(m => { if(m.fullHome == null){ m.fullHome = m.home; m.fullAway = m.away; m.home = shortName(m.home); m.away = shortName(m.away); } });
   (j.matches || []).forEach(m => { if(m.h2h) matchStats.set(m.id, { ok: true, h2h: m.h2h }); });   // stats that came with the list need no extra request
+  if(typeof autoRun === 'function') setTimeout(autoRun, 0);   // Auto mode looks at every fresh list
 }
 async function loadMatches(){
   if(!PUSH_SERVER){ matchesErr = 'No server address is set up yet.'; return renderMatches(); }
@@ -3527,6 +3531,8 @@ function buildFilters(){
   panel.append(lineHead, lineRow, minHead, minRow);
   mfPaint = () => {
     leagues.textContent = ''; MF_LEAGUES.forEach(([k, label]) => leagues.appendChild(chip(label, !mf.off.includes(k), () => { mf.off = mf.off.includes(k) ? mf.off.filter(x => x !== k) : [...mf.off, k]; mfSave(); mfPaint(); mfDraw(); })));
+    if(autoAllowed){ const on = autoOn(), b = chip(on ? '● Auto' : 'Auto', on, () => autoSwitch(!autoOn())); b.classList.add('mf-auto');
+      b.title = on ? 'Auto is on: matches that fit your rules are added to your Bets. Click to switch off' : 'Auto: add every match in the next 4 hours that fits your rules'; leagues.appendChild(b); }
     minRow.textContent = ''; MF_MINS.forEach(n => minRow.appendChild(chip(n + '+', mf.min === n, () => { mf.min = mf.min === n ? 0 : n; mfSave(); mfPaint(); mfDraw(); })));
     const pill = el('span', 'mf-pill', `Min ${mf.min} total`); pill.hidden = !mf.min; minRow.appendChild(pill);
     const reset = el('button', 'mf-reset', 'Reset'); reset.type = 'button';
@@ -3956,6 +3962,59 @@ $('#mdSave').onclick = () => {
   alarms.push(a); alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
   toast(has ? `Alarm added: ${side} ${pick.line.toFixed(1)} (${a.line} · ${a.ouPct})` : 'Alarm added');
 };
+/* ---------- Auto mode (the owner's account only) ----------
+   While the Auto switch is on, every time the match list refreshes (once a minute, also with the Matches list closed) each match
+   starting in the next 4 hours is checked against its head-to-head at the O/U line from the filters, in the competitions switched on:
+     20–49 meetings: last 20, last 10 and last 5 all at least 70% the same way;
+     50+ meetings:   last 50 at least 60%, last 20 and last 10 at least 70%, last 5 at least 40%.
+   One that fits is added to your Bets like Add alarm does, with the SWEEP tag on an Under when one player has won 3–0 in at least 35% of
+   their meetings. Nothing is added twice; a bet you close isn't added again until Auto is switched off and on. */
+let autoAllowed = false, autoTimer = 0;
+const autoState = () => store.get('tt.auto', null) || { on: false, gen: 0, closed: [] };
+const autoOn = () => autoAllowed && !!autoState().on;
+function autoSwitch(on){
+  const s = autoState();
+  store.set('tt.auto', on ? { on: true, gen: (s.gen || 0) + 1, closed: [] } : { ...s, on: false });   // on again: a fresh start, closed bets can come back
+  mfPaint(); toast(on ? 'Auto on: fitting matches in the next 4 hours are added to your Bets' : 'Auto off'); autoKick();
+}
+function autoKick(){
+  clearInterval(autoTimer); autoTimer = 0;
+  if(!autoOn()) return;
+  autoRun();
+  autoTimer = setInterval(() => { if(!$('#matches').classList.contains('open')) loadMatches(); else autoRun(); }, 60e3);   // the open list refreshes itself
+}
+// the play this pair's head-to-head says, at the line; null when it doesn't fit the rules
+function autoPick(h, line){
+  if(!h || !h.ou || !h.ouc || !h.r5 || !h.r10 || !h.r20) return null;
+  const k = Math.round(line - 66.5); if(k < 0 || k > 16) return null;
+  const n = h.ou.n, over = h.ouc[k], side = over * 2 > n ? 'OVER' : 'UNDER';
+  if(n < 20) return null;
+  const rate = r => r && r.n ? (side === 'OVER' ? r.c[k] : r.n - r.c[k]) / r.n : null;
+  const l5 = rate(h.r5), l10 = rate(h.r10), l20 = rate(h.r20), l50 = rate(h.r50);
+  const ok = n >= 50 ? l50 != null && l50 >= .6 && l20 >= .7 && l10 >= .7 && l5 >= .4 : l20 >= .7 && l10 >= .7 && l5 >= .7;
+  if(!ok) return null;
+  const sw = h.sweepH != null && h.n ? Math.max(h.sweepH, h.sweepA) / h.n : null;
+  return { side, line, over, under: n - over, n, l5, l10, l20, l50, sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
+}
+function autoRun(){
+  if(!autoOn() || !matchesData || !sync.histReady) return;
+  const s = autoState(), now = Date.now(), del = store.get('tt.alarmDel', {}) || {}, added = [];
+  (matchesData.matches || []).forEach(m => {
+    if(!(m.time > now && m.time <= now + 4 * 36e5) || mf.off.includes(m.league)) return;
+    const id = `auto${s.gen}_${m.id}`, name = `${m.home} vs ${m.away}`;
+    if((s.closed || []).includes(id) || del[id]) return;   // closed by you since Auto was switched on
+    if(alarms.some(x => x.id === id || x.mid === m.id || sameMatch(x.name, x.start, name, m.time)) || plays.some(x => sameMatch(x.name, x.start, name, m.time))) return;
+    const st = matchStats.get(m.id), p = autoPick(st && st !== 'x' && st.h2h, mf.line); if(!p) return;
+    const a = { id, name, start: m.time, ring: m.time - lead * 60000, lead, side: p.side, line: `${p.over}/${p.under}`, ouPct: Math.round(100 * p.over / p.n) + '%',
+      edge: m.edge != null ? m.edge : null, h2h: p.n, league: compName(m.league), img: '', fired: false, added: now, tags: p.sweep ? ['sweep'] : [], mid: m.id,
+      ...(m.hid && m.aid ? { hid: m.hid, aid: m.aid } : {}) };
+    alarms.push(a); added.push([a, p]);
+  });
+  if(!added.length) return;
+  alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
+  const pc = v => v == null ? '—' : Math.round(100 * v) + '%';
+  added.forEach(([a, p]) => addMsg('bot', `Auto added ${a.name} · ${fmtTime(a.start)} · ${p.side} ${p.line.toFixed(1)} · ${p.n >= 50 ? 'L50 ' + pc(p.l50) + ' · ' : ''}L20 ${pc(p.l20)} · L10 ${pc(p.l10)} · L5 ${pc(p.l5)}${p.sweep ? ' · SWEEP (' + pc(p.sw) + ' 3–0)' : ''}`));
+}
 buildFilters();
 $('#matchesBtn').onclick = () => setMatches(!$('#matches').classList.contains('open'));
 addEventListener('keydown', e => { if(e.key === 'Escape' && detailIdx >= 0){ e.stopImmediatePropagation(); closeDetail(); } }, true);   // Esc closes the detail sheet first
@@ -4695,7 +4754,7 @@ const FIREBASE_CONFIG = {
   appId: '1:565229627738:web:8db706f25f16ed61dbeb63'
 };
 const FIREBASE_VERSION = '12.19.0';
-const PREF_KEYS = ['tt.lead', 'tt.sound', 'tt.theme', 'tt.settings', 'tt.links', 'tt.copyName', 'tt.tags', 'tt.cleanupHours', 'tt.lastUnits', 'tt.plPrefs', 'tt.avgOdds', 'tt.avgOddsOn', 'tt.defOdds', 'tt.botUnitsOn', 'tt.botUnits', 'tt.bells', 'tt.leaguesOff', 'tt.topColor', 'tt.topAlpha', 'tt.tourDone', 'tt.reqSeen', 'tt.uvHistory'];   // users/{uid} fields; alarms and background are separate docs
+const PREF_KEYS = ['tt.lead', 'tt.sound', 'tt.theme', 'tt.settings', 'tt.links', 'tt.copyName', 'tt.tags', 'tt.cleanupHours', 'tt.lastUnits', 'tt.plPrefs', 'tt.avgOdds', 'tt.avgOddsOn', 'tt.defOdds', 'tt.botUnitsOn', 'tt.botUnits', 'tt.bells', 'tt.leaguesOff', 'tt.topColor', 'tt.topAlpha', 'tt.tourDone', 'tt.reqSeen', 'tt.uvHistory', 'tt.auto'];   // users/{uid} fields; alarms and background are separate docs
 const MAX_DOC = 1000000;   // Firestore documents top out at 1 MiB
 const sync = { fb:null, user:null, applying:false, pending:new Set(), timer:null, lastAlarms:new Map(), unsubs:[], busy:0,
                histReady:false, remotePlays:new Map(), legacy:null, failTold:false };
@@ -4975,6 +5034,7 @@ async function renderInvites(){
   const box = $('#inviteAdmin'); if(!box || !sync.user || !sync.fb) return;
   const { F, db } = sync.fb; let snap;
   try{ snap = await F.getDocs(F.collection(db, 'invites')); }catch(e){ box.hidden = true; return; }   // not the owner: nothing to show
+  if(!autoAllowed){ autoAllowed = true; mfPaint(); autoKick(); }   // the owner: Auto mode is available
   const rows = snap.docs.map(d => ({ code: d.id, ...d.data() })).sort((a, b) => (b.created || 0) - (a.created || 0));
   box.hidden = false; box.textContent = '';
   const lbl = el('span', 'lbl', 'Invite codes'), ctl = el('div', 'ctl');
