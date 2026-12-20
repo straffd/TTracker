@@ -670,6 +670,8 @@ html.tab-left:not(.phone) .mf-top{padding-left:calc(var(--pltab-w, 0px) + 12px)}
 html.tab-right:not(.phone) .mf-top{padding-right:calc(var(--pltab-w, 0px) + 12px)}
 .mf-sf{display:flex}
 .mf-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.mf-autobox{display:inline-flex;white-space:nowrap} .mf-autobox .mf-auto{border-radius:999px 0 0 999px} .mf-autobox .mf-hours{border-radius:0 999px 999px 0;margin-left:1px}
+.mf-chip.mf-hours{padding:7px 10px;appearance:none;-webkit-appearance:none;text-align:center;cursor:pointer} .mf-chip.mf-hours option{background:#1b1e24;color:#fff}
 .mf-chip.mf-auto[aria-pressed="true"]{background:#34d86f;color:#0b1a10}
 .mf-chip{padding:7px 14px;border-radius:999px;border:none;background:rgba(255,255,255,.09);color:#aeb5c2;font:700 12px var(--sans);cursor:pointer} .mf-chip[aria-pressed="true"]{background:#d6b04a;color:#17130a}
 .mf-search{flex:0 1 220px;min-width:110px;padding:7px 12px 7px 15px;border-radius:999px 0 0 999px;border:1px solid rgba(255,255,255,.14);border-right:none;background:rgba(255,255,255,.05);color:#fff;font:500 12px var(--sans);outline:none} .mf-search::placeholder{color:#8a94a6}
@@ -3532,7 +3534,11 @@ function buildFilters(){
   mfPaint = () => {
     leagues.textContent = ''; MF_LEAGUES.forEach(([k, label]) => leagues.appendChild(chip(label, !mf.off.includes(k), () => { mf.off = mf.off.includes(k) ? mf.off.filter(x => x !== k) : [...mf.off, k]; mfSave(); mfPaint(); mfDraw(); })));
     if(autoAllowed){ const on = autoOn(), b = chip(on ? '● Auto' : 'Auto', on, () => autoSwitch(!autoOn())); b.classList.add('mf-auto');
-      b.title = on ? 'Auto is on: matches that fit your rules are added to your Bets. Click to switch off' : 'Auto: add every match in the next 4 hours that fits your rules'; leagues.appendChild(b); }
+      b.title = on ? 'Auto is on: matches that fit your rules are added to your Bets. Click to switch off' : `Auto: add every match in the next ${autoHours()} hours that fits your rules`;
+      const hrs = el('select', 'mf-chip mf-hours'); hrs.setAttribute('aria-label', 'Auto: how many hours ahead'); hrs.title = 'How far ahead Auto looks';
+      for(let h = 1; h <= 12; h++){ const o = el('option', '', h + 'h'); o.value = h; o.selected = h === autoHours(); hrs.appendChild(o); }
+      hrs.onchange = () => { store.set('tt.auto', { ...autoState(), hours: +hrs.value }); mfPaint(); autoRun(); };
+      const box = el('span', 'mf-autobox'); box.append(b, hrs); leagues.appendChild(box); }   // the switch and its hours: one joined control
     minRow.textContent = ''; MF_MINS.forEach(n => minRow.appendChild(chip(n + '+', mf.min === n, () => { mf.min = mf.min === n ? 0 : n; mfSave(); mfPaint(); mfDraw(); })));
     const pill = el('span', 'mf-pill', `Min ${mf.min} total`); pill.hidden = !mf.min; minRow.appendChild(pill);
     const reset = el('button', 'mf-reset', 'Reset'); reset.type = 'button';
@@ -3964,19 +3970,21 @@ $('#mdSave').onclick = () => {
 };
 /* ---------- Auto mode (the owner's account only) ----------
    While the Auto switch is on, every time the match list refreshes (once a minute, also with the Matches list closed) each match
-   starting in the next 4 hours is checked against its head-to-head at the O/U line from the filters, in the competitions switched on:
+   starting in the next 4 hours (or the 1–12 chosen beside the switch) is checked against its head-to-head at the O/U line from the filters, in the competitions switched on:
      20–49 meetings: last 20, last 10 and last 5 all at least 70% the same way;
      50+ meetings:   last 50 at least 55%, last 20 and last 10 at least 70%, last 5 at least 40%;
-                     or last 50 and last 20 both at least 70% (then the last 10 and last 5 don't matter).
+                     or last 50 and last 20 both at least 70% with the last 10 at least 50%, the last 20 still 60%+ at a line
+                     2 points harder (the cushion), and a meeting in the last 60 days (the last 5 doesn't matter).
    One that fits is added to your Bets like Add alarm does, with the SWEEP tag on an Under when one player has won 3–0 in at least 35% of
    their meetings. Nothing is added twice; a bet you close isn't added again until Auto is switched off and on. */
 let autoAllowed = false, autoTimer = 0;
 const autoState = () => store.get('tt.auto', null) || { on: false, gen: 0, closed: [] };
 const autoOn = () => autoAllowed && !!autoState().on;
+const autoHours = () => Math.min(12, Math.max(1, Math.round(+autoState().hours || 4)));   // how far ahead Auto looks: 1–12 hours (4 unless changed)
 function autoSwitch(on){
   const s = autoState();
-  store.set('tt.auto', on ? { on: true, gen: (s.gen || 0) + 1, closed: [] } : { ...s, on: false });   // on again: a fresh start, closed bets can come back
-  mfPaint(); toast(on ? 'Auto on: fitting matches in the next 4 hours are added to your Bets' : 'Auto off'); autoKick();
+  store.set('tt.auto', on ? { on: true, gen: (s.gen || 0) + 1, closed: [], hours: s.hours } : { ...s, on: false });   // on again: a fresh start, closed bets can come back
+  mfPaint(); toast(on ? `Auto on: fitting matches in the next ${autoHours()} hours are added to your Bets` : 'Auto off'); autoKick();
 }
 function autoKick(){
   clearInterval(autoTimer); autoTimer = 0;
@@ -3992,18 +4000,22 @@ function autoPick(h, line){
   if(n < 20) return null;
   const rate = r => r && r.n ? (side === 'OVER' ? r.c[k] : r.n - r.c[k]) / r.n : null;
   const l5 = rate(h.r5), l10 = rate(h.r10), l20 = rate(h.r20), l50 = rate(h.r50);
-  const ok = n >= 50
-    ? l50 != null && ((l50 >= .55 && l20 >= .7 && l10 >= .7 && l5 >= .4) || (l50 >= .7 && l20 >= .7))   // a strong last 50 + last 20 needn't wait on the last 10 / 5
-    : l20 >= .7 && l10 >= .7 && l5 >= .7;
+  // rule 2's extra checks: a cushion (the last 20 still 60%+ at a line 2 points harder) and a meeting in the last 60 days
+  const line2 = side === 'UNDER' ? line - 2 : line + 2, k2 = Math.round(line2 - 66.5);
+  const cushion = k2 >= 0 && k2 <= 16 && h.r20 && h.r20.n ? (side === 'OVER' ? h.r20.c[k2] : h.r20.n - h.r20.c[k2]) / h.r20.n : null;   // off the 66.5–82.5 table: can't tell, so it fails
+  const recent = h.lastT != null && h.lastT * 1000 >= Date.now() - 60 * 864e5;
+  const rule1 = n >= 50 && l50 != null && l50 >= .55 && l20 >= .7 && l10 >= .7 && l5 >= .4;
+  const rule2 = n >= 50 && l50 != null && l50 >= .7 && l20 >= .7 && l10 >= .5 && cushion != null && cushion >= .6 && recent;   // strong last 50 + last 20, last 10 not turned
+  const ok = n >= 50 ? rule1 || rule2 : l20 >= .7 && l10 >= .7 && l5 >= .7;
   if(!ok) return null;
   const sw = h.sweepH != null && h.n ? Math.max(h.sweepH, h.sweepA) / h.n : null;
-  return { side, line, over, under: n - over, n, l5, l10, l20, l50, sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
+  return { side, line, over, under: n - over, n, l5, l10, l20, l50, rule2: !rule1 && rule2, cushion, line2, sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
 }
 function autoRun(){
   if(!autoOn() || !matchesData || !sync.histReady) return;
   const s = autoState(), now = Date.now(), del = store.get('tt.alarmDel', {}) || {}, added = [];
   (matchesData.matches || []).forEach(m => {
-    if(!(m.time > now && m.time <= now + 4 * 36e5) || mf.off.includes(m.league)) return;
+    if(!(m.time > now && m.time <= now + autoHours() * 36e5) || mf.off.includes(m.league)) return;
     const id = `auto${s.gen}_${m.id}`, name = `${m.home} vs ${m.away}`;
     if((s.closed || []).includes(id) || del[id]) return;   // closed by you since Auto was switched on
     if(alarms.some(x => x.id === id || x.mid === m.id || sameMatch(x.name, x.start, name, m.time)) || plays.some(x => sameMatch(x.name, x.start, name, m.time))) return;
@@ -4016,7 +4028,7 @@ function autoRun(){
   if(!added.length) return;
   alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
   const pc = v => v == null ? '—' : Math.round(100 * v) + '%';
-  added.forEach(([a, p]) => addMsg('bot', `Auto added ${a.name} · ${fmtTime(a.start)} · ${p.side} ${p.line.toFixed(1)} · ${p.n >= 50 ? 'L50 ' + pc(p.l50) + ' · ' : ''}L20 ${pc(p.l20)} · L10 ${pc(p.l10)} · L5 ${pc(p.l5)}${p.sweep ? ' · SWEEP (' + pc(p.sw) + ' 3–0)' : ''}`));
+  added.forEach(([a, p]) => addMsg('bot', `Auto added ${a.name} · ${fmtTime(a.start)} · ${p.side} ${p.line.toFixed(1)} · ${p.n >= 50 ? 'L50 ' + pc(p.l50) + ' · ' : ''}L20 ${pc(p.l20)} · L10 ${pc(p.l10)} · L5 ${pc(p.l5)}${p.rule2 ? ` · cushion ${pc(p.cushion)} @${p.line2.toFixed(1)}` : ''}${p.sweep ? ' · SWEEP (' + pc(p.sw) + ' 3–0)' : ''}`));
 }
 buildFilters();
 $('#matchesBtn').onclick = () => setMatches(!$('#matches').classList.contains('open'));
