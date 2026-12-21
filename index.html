@@ -3971,11 +3971,11 @@ $('#mdSave').onclick = () => {
 /* ---------- Auto mode (the owner's account only) ----------
    While the Auto switch is on, every time the match list refreshes (once a minute, also with the Matches list closed) each match
    starting in the next 4 hours (or the 1–12 chosen beside the switch) is checked against its head-to-head at the O/U line from the filters, in the competitions switched on:
-     20–49 meetings: last 20, last 10 and last 5 all at least 70% the same way;
+     20–49 meetings: last 20 and last 10 at least 70% the same way, last 5 at least 60%;
      50+ meetings:   last 50 at least 55%, last 20 and last 10 at least 70%, last 5 at least 40%;
                      or last 50 and last 20 both at least 70% with the last 10 at least 50% and a meeting in the last 60 days
                      (the last 5 doesn't matter);
-                     or last 50 over 50% with the last 20, 10 and 5 all 70%+ and a meeting in the last 60 days.
+                     or last 50 over 50% with the last 20 and 10 at 70%+, the last 5 at 60%+, and a meeting in the last 60 days.
    One that fits is added to your Bets like Add alarm does, with the SWEEP tag on an Under when one player has won 3–0 in at least 35% of
    their meetings. Nothing is added twice; a bet you close isn't added again until Auto is switched off and on. */
 let autoAllowed = false, autoTimer = 0;
@@ -4006,8 +4006,8 @@ function autoPick(h, line){
   const rule1 = n >= 50 && l50 != null && l50 >= .55 && l20 >= .7 && l10 >= .7 && l5 >= .4;
   const rule2 = n >= 50 && l50 != null && l50 >= .7 && l20 >= .7 && l10 >= .5 && recent;   // strong last 50 + last 20, last 10 not turned
   // rule 3: a recent shift. Last 50 just over half, but the last 20, 10 and 5 all 70%+, with a meeting in the last 60 days
-  const rule3 = n >= 50 && l50 != null && l50 > .5 && l20 >= .7 && l10 >= .7 && l5 >= .7 && recent;
-  const ok = n >= 50 ? rule1 || rule2 || rule3 : l20 >= .7 && l10 >= .7 && l5 >= .7;
+  const rule3 = n >= 50 && l50 != null && l50 > .5 && l20 >= .7 && l10 >= .7 && l5 >= .6 && recent;
+  const ok = n >= 50 ? rule1 || rule2 || rule3 : l20 >= .7 && l10 >= .7 && l5 >= .6;
   if(!ok) return null;
   const sw = h.sweepH != null && h.n ? Math.max(h.sweepH, h.sweepA) / h.n : null;
   return { side, line, over, under: n - over, n, l5, l10, l20, l50,  sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
