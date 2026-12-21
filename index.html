@@ -4033,10 +4033,12 @@ function autoRun(){
   added.forEach(([a, p]) => addMsg('bot', `Auto added ${a.name} · ${fmtTime(a.start)} · ${p.side} ${p.line.toFixed(1)} · ${p.n >= 50 ? 'L50 ' + pc(p.l50) + ' · ' : ''}L20 ${pc(p.l20)} · L10 ${pc(p.l10)} · L5 ${pc(p.l5)}${p.sweep ? ' · SWEEP (' + pc(p.sw) + ' 3–0)' : ''}`));
 }
 /* Backtest of the Auto rules (run from the browser console):  await backtestAuto()   or   await backtestAuto({ days: 90, line: 74.5, odds: 1.81 })
-   Add cushion: true to make rules 2 and 3 also need the last 20 at 60%+ on a line 2 points harder:  await backtestAuto({ cushion: true })
+   Every pick is graded at the line it was picked at and at lines 1 and 2 points harder (picked at 74.5: Under below 73.5 / 72.5,
+   Over above 75.5 / 76.5), each with its own hit rate and return.
+   Add cushion: true to make rule 2 also need the last 20 at 60%+ on a line 2 points harder:  await backtestAuto({ cushion: true })
    Every finished match of the last `days` days is judged by autoPick (the same rules Auto uses) with only the meetings the pair had
    BEFORE it, and the pick is checked against the real total. Prints picks, hit rate and profit at flat 1u for each rule. */
-async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, cushion = false } = {}){   // cushion: true = rules 2 and 3 need the cushion
+async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, cushion = false, margins = [0, 1, 2] } = {}){   // each pick is graded at the line and at lines 1 and 2 points harder (Over above line + m, Under below line − m)   // cushion: true = rules 2 and 3 need the cushion
   const rows = []; let after = 0;
   for(;;){   // the whole history, a page at a time
     const r = await authFetch(`${pushBase()}/export?after=${after}&n=5000`), j = await r.json();
@@ -4054,23 +4056,25 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, cushion = 
     return { n: past.length, ou: pts.length ? { n: pts.length } : null, ouc: pts.length ? counts(pts) : null, r5: win(5), r10: win(10), r20: win(20), r50: win(50),
       sweepH: past.filter(x => x.lw > x.hw && x.hw === 0).length, sweepA: past.filter(x => x.hw > x.lw && x.lw === 0).length, lastT: past.length ? past[0].t : null };
   };
-  const R = {}, add = (key, win, tag, swept) => { const b = R[key] = R[key] || { picks: 0, wins: 0, tags: 0, swept: 0 }; b.picks++; if(win) b.wins++; if(tag){ b.tags++; if(swept) b.swept++; } };
+  const R = {}, add = (key, wins, tag, swept) => { const b = R[key] = R[key] || { picks: 0, wins: margins.map(() => 0), tags: 0, swept: 0 }; b.picks++; wins.forEach((w, i) => { if(w) b.wins[i]++; }); if(tag){ b.tags++; if(swept) b.swept++; } };
   for(const [id, t, lo, hi, lw, hw, sets] of rows){
     const key = lo + '-' + hi, past = pairs.get(key) || [], total = tot(sets);
     if(t >= from && total != null && past.length >= 20){
       const p = autoPick(statsOf(past), line, t * 1000, { cushion });
       if(p){
-        const win = (total > line) === (p.side === 'OVER'), swept = Math.min(lw, hw) === 0;
+        const win = margins.map(m => p.side === 'OVER' ? total > line + m : total < line - m), swept = Math.min(lw, hw) === 0;
         add('ALL rules', win, p.sweep, swept); add(p.rule, win, p.sweep, swept); add(p.side === 'OVER' ? 'Overs' : 'Unders', win, p.sweep, swept);
       }
     }
     past.unshift({ t, total, lw, hw }); pairs.set(key, past);
   }
   const order = ['ALL rules', '20–49 rule', 'rule 1', 'rule 2', 'Overs', 'Unders'];
-  const out = order.filter(k => R[k]).map(k => { const b = R[k], pl = b.wins * (odds - 1) - (b.picks - b.wins);
-    return { rule: k, picks: b.picks, hitRate: (100 * b.wins / b.picks).toFixed(1) + '%', profit: pl.toFixed(1) + 'u', roi: (pl / b.picks * 100).toFixed(1) + '%',
-      sweepTagged: b.tags ? `${b.tags} (3–0 in ${(100 * b.swept / b.tags).toFixed(0)}%)` : '—' }; });
-  console.log(`Backtest: last ${days} days · line ${line} · odds ${odds}${cushion ? ' · cushion on rules 2 and 3' : ''} (break-even ${(100 / odds).toFixed(1)}%) · ${rows.length} results in the history`);
+  const lab = m => m ? `${(line - m).toFixed(1)}/${(line + m).toFixed(1)}` : line.toFixed(1);   // Under / Over line it was graded at
+  const out = order.filter(k => R[k]).map(k => { const b = R[k], row = { rule: k, picks: b.picks };
+    margins.forEach((m, i) => { const pl = b.wins[i] * (odds - 1) - (b.picks - b.wins[i]);
+      row[`hit ${lab(m)}`] = (100 * b.wins[i] / b.picks).toFixed(1) + '%'; row[`roi ${lab(m)}`] = (pl / b.picks * 100).toFixed(1) + '%'; });
+    row.sweepTagged = b.tags ? `${b.tags} (3–0 in ${(100 * b.swept / b.tags).toFixed(0)}%)` : '—'; return row; });
+  console.log(`Backtest: last ${days} days · picked at ${line} · graded at ${margins.map(lab).join(', ')} (Under/Over) · odds ${odds}${cushion ? ' · cushion on rule 2' : ''} (break-even ${(100 / odds).toFixed(1)}%) · ${rows.length} results in the history`);
   console.table(out); return out;
 }
 buildFilters();
