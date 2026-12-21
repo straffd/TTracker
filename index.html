@@ -3968,14 +3968,13 @@ $('#mdSave').onclick = () => {
   alarms.push(a); alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
   toast(has ? `Alarm added: ${side} ${pick.line.toFixed(1)} (${a.line} · ${a.ouPct})` : 'Alarm added');
 };
-/* ---------- Auto mode (the owner's account only) ----------
+/* ---------- Auto mode (your account, and accounts you give it to in Settings) ----------
    While the Auto switch is on, every time the match list refreshes (once a minute, also with the Matches list closed) each match
    starting in the next 4 hours (or the 1–12 chosen beside the switch) is checked against its head-to-head at the O/U line from the filters, in the competitions switched on:
      20–49 meetings: last 20 and last 10 at least 70% the same way, last 5 at least 60%;
      50+ meetings:   last 50 at least 55%, last 20 and last 10 at least 70%, last 5 at least 40%;
                      or last 50 and last 20 both at least 70% with the last 10 at least 50% and a meeting in the last 60 days
-                     (the last 5 doesn't matter);
-                     or last 50 over 50% with the last 20 and 10 at 70%+, the last 5 at 60%+, and a meeting in the last 60 days.
+                     (the last 5 doesn't matter).  (A rule 3, last 50 just over half, was dropped: it lost money in the backtest.)
    One that fits is added to your Bets like Add alarm does, with the SWEEP tag on an Under when one player has won 3–0 in at least 35% of
    their meetings. Nothing is added twice; a bet you close isn't added again until Auto is switched off and on. */
 let autoAllowed = false, autoTimer = 0;
@@ -4008,12 +4007,10 @@ function autoPick(h, line, at = Date.now(), opt = {}){   // at: the moment it's 
   const cushionOk = !opt.cushion || (k2 >= 0 && k2 <= 16 && h.r20 && h.r20.n && (side === 'OVER' ? h.r20.c[k2] : h.r20.n - h.r20.c[k2]) / h.r20.n >= .6);
   const rule1 = n >= 50 && l50 != null && l50 >= .55 && l20 >= .7 && l10 >= .7 && l5 >= .4;
   const rule2 = n >= 50 && l50 != null && l50 >= .7 && l20 >= .7 && l10 >= .5 && recent && cushionOk;   // strong last 50 + last 20, last 10 not turned
-  // rule 3: a recent shift. Last 50 just over half, but the last 20, 10 and 5 all 70%+, with a meeting in the last 60 days
-  const rule3 = n >= 50 && l50 != null && l50 > .5 && l20 >= .7 && l10 >= .7 && l5 >= .6 && recent && cushionOk;
-  const ok = n >= 50 ? rule1 || rule2 || rule3 : l20 >= .7 && l10 >= .7 && l5 >= .6;
+  const ok = n >= 50 ? rule1 || rule2 : l20 >= .7 && l10 >= .7 && l5 >= .6;
   if(!ok) return null;
   const sw = h.sweepH != null && h.n ? Math.max(h.sweepH, h.sweepA) / h.n : null;
-  const rule = n < 50 ? '20–49 rule' : rule1 ? 'rule 1' : rule2 ? 'rule 2' : 'rule 3';   // the first rule it passes
+  const rule = n < 50 ? '20–49 rule' : rule1 ? 'rule 1' : 'rule 2';   // the first rule it passes
   return { rule, side, line, over, under: n - over, n, l5, l10, l20, l50, sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
 }
 function autoRun(){
@@ -4069,7 +4066,7 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, cushion = 
     }
     past.unshift({ t, total, lw, hw }); pairs.set(key, past);
   }
-  const order = ['ALL rules', '20–49 rule', 'rule 1', 'rule 2', 'rule 3', 'Overs', 'Unders'];
+  const order = ['ALL rules', '20–49 rule', 'rule 1', 'rule 2', 'Overs', 'Unders'];
   const out = order.filter(k => R[k]).map(k => { const b = R[k], pl = b.wins * (odds - 1) - (b.picks - b.wins);
     return { rule: k, picks: b.picks, hitRate: (100 * b.wins / b.picks).toFixed(1) + '%', profit: pl.toFixed(1) + 'u', roi: (pl / b.picks * 100).toFixed(1) + '%',
       sweepTagged: b.tags ? `${b.tags} (3–0 in ${(100 * b.swept / b.tags).toFixed(0)}%)` : '—' }; });
@@ -5040,7 +5037,7 @@ async function startSync(user){
     // of the app copy the empty field into their storage and lose their bets; they now keep theirs until they update.
     if(sync.legacy && !(usnap.exists() && usnap.data().histMoved)) await F.setDoc(uref, { histMoved: Date.now() }, { merge:true }).catch(() => {});
     listen();
-    startSocial(user.uid); renderInvites();
+    startSocial(user.uid); renderInvites(); checkAutoAccess();
   }catch(e){ syncState('err', e.message); addMsg('bot', 'Couldn\'t load your account data: ' + e.message, { err:true }); }
 }
 
@@ -5119,6 +5116,32 @@ async function renderInvites(){
     ctl.appendChild(row);
   });
   box.append(lbl, ctl);
+  // Auto mode for other accounts: autoUsers/{uid} = { username, at }, made and removed by you here (by @username)
+  const albl = el('span', 'lbl', 'Auto mode access'), actl = el('div', 'ctl'), arow = el('div', 'invrow');
+  const ain = el('input'); ain.placeholder = '@username'; ain.setAttribute('aria-label', 'Give Auto mode to @username'); ain.style.maxWidth = '160px';
+  const agive = el('button', 'ghost sm', 'Give Auto'); agive.type = 'button';
+  agive.onclick = async () => {
+    const name = ain.value.trim().replace(/^@/, '').toLowerCase(); if(!name) return;
+    try{
+      const u = await F.getDoc(F.doc(db, 'usernames', name)); if(!u.exists()) return toast(`No account is called @${name}.`);
+      await F.setDoc(F.doc(db, 'autoUsers', u.data().uid), { username: name, at: Date.now() }); toast(`@${name} can now use Auto mode (after they reload the site).`);
+    }catch(e){ toast('Couldn\'t give Auto: ' + (e.message || e)); }
+    renderInvites();
+  };
+  arow.append(ain, agive); actl.appendChild(arow);
+  try{
+    (await F.getDocs(F.collection(db, 'autoUsers'))).docs.forEach(d => {
+      const row = el('div', 'invrow'), rm = el('button', 'ghost sm', 'Remove'); rm.type = 'button';
+      rm.onclick = async () => { try{ await F.deleteDoc(F.doc(db, 'autoUsers', d.id)); }catch(e){} renderInvites(); };
+      row.append(el('span', '', '@' + (d.data().username || d.id)), rm); actl.appendChild(row);
+    });
+  }catch(e){ actl.appendChild(el('span', 'st', 'Publish the new Firestore rules to use this.')); }
+  box.append(albl, actl);
+}
+// Auto mode for an account you've given it to (Settings → Auto mode access): its autoUsers document exists
+async function checkAutoAccess(){
+  if(autoAllowed || !sync.user || !sync.fb) return;
+  try{ const d = await sync.fb.F.getDoc(sync.fb.F.doc(sync.fb.db, 'autoUsers', sync.user.uid)); if(d.exists() && !autoAllowed){ autoAllowed = true; mfPaint(); autoKick(); } }catch(e){}
 }
 function renderAccount(){
   renderMeChip();
