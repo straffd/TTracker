@@ -3994,7 +3994,7 @@ function autoKick(){
   autoTimer = setInterval(() => { if(!$('#matches').classList.contains('open')) loadMatches(); else autoRun(); }, 60e3);   // the open list refreshes itself
 }
 // the play this pair's head-to-head says, at the line; null when it doesn't fit the rules
-function autoPick(h, line){
+function autoPick(h, line, at = Date.now(), opt = {}){   // at: the moment it's judged (now, or a past match's start in the backtest)
   if(!h || !h.ou || !h.ouc || !h.r5 || !h.r10 || !h.r20) return null;
   const k = Math.round(line - 66.5); if(k < 0 || k > 16) return null;
   const n = h.ou.n, over = h.ouc[k], side = over * 2 > n ? 'OVER' : 'UNDER';
@@ -4002,15 +4002,19 @@ function autoPick(h, line){
   const rate = r => r && r.n ? (side === 'OVER' ? r.c[k] : r.n - r.c[k]) / r.n : null;
   const l5 = rate(h.r5), l10 = rate(h.r10), l20 = rate(h.r20), l50 = rate(h.r50);
   // rules 2 and 3 also need a meeting in the last 60 days (how close they finish to the line you check yourself)
-  const recent = h.lastT != null && h.lastT * 1000 >= Date.now() - 60 * 864e5;
+  const recent = h.lastT != null && h.lastT * 1000 >= at - 60 * 864e5;
+  // optional (the backtest's cushion: true): rules 2 and 3 also need the last 20 still 60%+ at a line 2 points harder. Auto doesn't use it.
+  const k2 = Math.round((side === 'UNDER' ? line - 2 : line + 2) - 66.5);
+  const cushionOk = !opt.cushion || (k2 >= 0 && k2 <= 16 && h.r20 && h.r20.n && (side === 'OVER' ? h.r20.c[k2] : h.r20.n - h.r20.c[k2]) / h.r20.n >= .6);
   const rule1 = n >= 50 && l50 != null && l50 >= .55 && l20 >= .7 && l10 >= .7 && l5 >= .4;
-  const rule2 = n >= 50 && l50 != null && l50 >= .7 && l20 >= .7 && l10 >= .5 && recent;   // strong last 50 + last 20, last 10 not turned
+  const rule2 = n >= 50 && l50 != null && l50 >= .7 && l20 >= .7 && l10 >= .5 && recent && cushionOk;   // strong last 50 + last 20, last 10 not turned
   // rule 3: a recent shift. Last 50 just over half, but the last 20, 10 and 5 all 70%+, with a meeting in the last 60 days
-  const rule3 = n >= 50 && l50 != null && l50 > .5 && l20 >= .7 && l10 >= .7 && l5 >= .6 && recent;
+  const rule3 = n >= 50 && l50 != null && l50 > .5 && l20 >= .7 && l10 >= .7 && l5 >= .6 && recent && cushionOk;
   const ok = n >= 50 ? rule1 || rule2 || rule3 : l20 >= .7 && l10 >= .7 && l5 >= .6;
   if(!ok) return null;
   const sw = h.sweepH != null && h.n ? Math.max(h.sweepH, h.sweepA) / h.n : null;
-  return { side, line, over, under: n - over, n, l5, l10, l20, l50,  sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
+  const rule = n < 50 ? '20–49 rule' : rule1 ? 'rule 1' : rule2 ? 'rule 2' : 'rule 3';   // the first rule it passes
+  return { rule, side, line, over, under: n - over, n, l5, l10, l20, l50, sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
 }
 function autoRun(){
   if(!autoOn() || !matchesData || !sync.histReady) return;
@@ -4030,6 +4034,47 @@ function autoRun(){
   alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
   const pc = v => v == null ? '—' : Math.round(100 * v) + '%';
   added.forEach(([a, p]) => addMsg('bot', `Auto added ${a.name} · ${fmtTime(a.start)} · ${p.side} ${p.line.toFixed(1)} · ${p.n >= 50 ? 'L50 ' + pc(p.l50) + ' · ' : ''}L20 ${pc(p.l20)} · L10 ${pc(p.l10)} · L5 ${pc(p.l5)}${p.sweep ? ' · SWEEP (' + pc(p.sw) + ' 3–0)' : ''}`));
+}
+/* Backtest of the Auto rules (run from the browser console):  await backtestAuto()   or   await backtestAuto({ days: 90, line: 74.5, odds: 1.81 })
+   Add cushion: true to make rules 2 and 3 also need the last 20 at 60%+ on a line 2 points harder:  await backtestAuto({ cushion: true })
+   Every finished match of the last `days` days is judged by autoPick (the same rules Auto uses) with only the meetings the pair had
+   BEFORE it, and the pick is checked against the real total. Prints picks, hit rate and profit at flat 1u for each rule. */
+async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, cushion = false } = {}){   // cushion: true = rules 2 and 3 need the cushion
+  const rows = []; let after = 0;
+  for(;;){   // the whole history, a page at a time
+    const r = await authFetch(`${pushBase()}/export?after=${after}&n=5000`), j = await r.json();
+    if(!j.ok) throw new Error(j.error || 'export failed (update the Worker)');
+    rows.push(...j.rows); console.log(`loaded ${rows.length} results…`);
+    if(!j.more) break; after = j.last;
+  }
+  rows.sort((a, b) => a[1] - b[1]);
+  const from = Date.now() / 1000 - days * 86400, pairs = new Map();
+  const tot = s => { try{ const x = JSON.parse(s || '[]'); return x.length ? x.reduce((t, st) => t + st[0] + st[1], 0) : null; }catch(e){ return null; } };
+  const counts = list => Array.from({ length: 17 }, (_, k) => list.filter(t => t > 66.5 + k).length);
+  // the same numbers the Worker sends for a pair, made from its earlier meetings only (newest first)
+  const statsOf = past => {
+    const pts = past.filter(x => x.total != null).map(x => x.total), win = w => { const r = pts.slice(0, w); return r.length ? { n: r.length, c: counts(r) } : null; };
+    return { n: past.length, ou: pts.length ? { n: pts.length } : null, ouc: pts.length ? counts(pts) : null, r5: win(5), r10: win(10), r20: win(20), r50: win(50),
+      sweepH: past.filter(x => x.lw > x.hw && x.hw === 0).length, sweepA: past.filter(x => x.hw > x.lw && x.lw === 0).length, lastT: past.length ? past[0].t : null };
+  };
+  const R = {}, add = (key, win, tag, swept) => { const b = R[key] = R[key] || { picks: 0, wins: 0, tags: 0, swept: 0 }; b.picks++; if(win) b.wins++; if(tag){ b.tags++; if(swept) b.swept++; } };
+  for(const [id, t, lo, hi, lw, hw, sets] of rows){
+    const key = lo + '-' + hi, past = pairs.get(key) || [], total = tot(sets);
+    if(t >= from && total != null && past.length >= 20){
+      const p = autoPick(statsOf(past), line, t * 1000, { cushion });
+      if(p){
+        const win = (total > line) === (p.side === 'OVER'), swept = Math.min(lw, hw) === 0;
+        add('ALL rules', win, p.sweep, swept); add(p.rule, win, p.sweep, swept); add(p.side === 'OVER' ? 'Overs' : 'Unders', win, p.sweep, swept);
+      }
+    }
+    past.unshift({ t, total, lw, hw }); pairs.set(key, past);
+  }
+  const order = ['ALL rules', '20–49 rule', 'rule 1', 'rule 2', 'rule 3', 'Overs', 'Unders'];
+  const out = order.filter(k => R[k]).map(k => { const b = R[k], pl = b.wins * (odds - 1) - (b.picks - b.wins);
+    return { rule: k, picks: b.picks, hitRate: (100 * b.wins / b.picks).toFixed(1) + '%', profit: pl.toFixed(1) + 'u', roi: (pl / b.picks * 100).toFixed(1) + '%',
+      sweepTagged: b.tags ? `${b.tags} (3–0 in ${(100 * b.swept / b.tags).toFixed(0)}%)` : '—' }; });
+  console.log(`Backtest: last ${days} days · line ${line} · odds ${odds}${cushion ? ' · cushion on rules 2 and 3' : ''} (break-even ${(100 / odds).toFixed(1)}%) · ${rows.length} results in the history`);
+  console.table(out); return out;
 }
 buildFilters();
 $('#matchesBtn').onclick = () => setMatches(!$('#matches').classList.contains('open'));
