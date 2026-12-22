@@ -3538,7 +3538,7 @@ function buildFilters(){
       const hrs = el('select', 'mf-chip mf-hours'); hrs.setAttribute('aria-label', 'Auto: how many hours ahead'); hrs.title = 'How far ahead Auto looks';
       for(let h = 1; h <= 12; h++){ const o = el('option', '', h + 'h'); o.value = h; o.selected = h === autoHours(); hrs.appendChild(o); }
       hrs.onchange = () => { store.set('tt.auto', { ...autoState(), hours: +hrs.value }); mfPaint(); autoRun(); };
-      const md = el('select', 'mf-chip mf-hours mf-mode'); md.setAttribute('aria-label', 'Auto mode'); md.title = 'Safety: your strict rules · Volume: also the looser rule (more matches)';
+      const md = el('select', 'mf-chip mf-hours mf-mode'); md.setAttribute('aria-label', 'Auto mode'); md.title = 'Safety: your strict rules · Volume: also the two looser rules (more matches)';
       [['safety', 'Safety'], ['volume', 'Volume']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; o.selected = v === autoMode(); md.appendChild(o); });
       md.onchange = () => { store.set('tt.auto', { ...autoState(), mode: md.value }); mfPaint(); toast(md.value === 'volume' ? 'Auto: Volume mode (more matches)' : 'Auto: Safety mode'); autoRun(); };
       const box = el('span', 'mf-autobox'); box.append(b, md, hrs); leagues.appendChild(box); }   // the switch, its mode and its hours: one joined control
@@ -3975,7 +3975,8 @@ $('#mdSave').onclick = () => {
    While the Auto switch is on, every time the match list refreshes (once a minute, also with the Matches list closed) each match
    starting in the next 4 hours (or the 1–12 chosen beside the switch) is checked against its head-to-head at the O/U line from the filters, in the competitions switched on:
      20–49 meetings: last 20 and last 10 at least 70% the same way, last 5 at least 60%;
-     (that's Safety mode; Volume mode also takes last 20 65%+, last 10 60%+, last 5 40%+ and, with 50+ meetings, last 50 54%+)
+     (that's Safety mode; Volume mode also takes last 20 65%+, last 10 60%+, last 5 40%+ and, with 50+ meetings, last 50 54%+;
+      and with 50+ meetings, last 50 70%+, last 20 60%+, last 10 50%+)
      50+ meetings:   last 50 at least 55%, last 20 and last 10 at least 70%, last 5 at least 40%;
                      or last 50 and last 20 both at least 70% with the last 10 at least 50% and a meeting in the last 60 days
                      (the last 5 doesn't matter).  (A rule 3, last 50 just over half, was dropped: it lost money in the backtest.)
@@ -4015,10 +4016,12 @@ function autoPick(h, line, at = Date.now(), opt = {}){   // at: the moment it's 
   const strict = n >= 50 ? rule1 || rule2 : l20 >= .7 && l10 >= .7 && l5 >= .6;
   // Volume mode also takes: last 20 at least 65%, last 10 at least 60%, last 5 at least 40%, and the last 50 at least 54% when there are 50+
   const volume = opt.mode === 'volume' && l20 >= .65 && l10 >= .6 && l5 >= .4 && (n < 50 || (l50 != null && l50 >= .54));
-  const ok = strict || volume;
+  // ...and a strong long run that has levelled off lately: 50+ meetings, last 50 at least 70%, last 20 at least 60%, last 10 at least 50%
+  const volume2 = opt.mode === 'volume' && n >= 50 && l50 != null && l50 >= .7 && l20 >= .6 && l10 >= .5;
+  const ok = strict || volume || volume2;
   if(!ok) return null;
   const sw = h.sweepH != null && h.n ? Math.max(h.sweepH, h.sweepA) / h.n : null;
-  const rule = !strict ? 'volume rule' : n < 50 ? '20–49 rule' : rule1 ? 'rule 1' : 'rule 2';   // the first rule it passes
+  const rule = !strict ? (volume ? 'volume rule' : 'volume rule 2') : n < 50 ? '20–49 rule' : rule1 ? 'rule 1' : 'rule 2';   // the first rule it passes
   return { rule, side, line, over, under: n - over, n, l5, l10, l20, l50, sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
 }
 function autoRun(){
@@ -4085,7 +4088,7 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, mode = 'sa
     }
     past.unshift({ t, total, lw, hw }); pairs.set(key, past);
   }
-  const order = ['ALL rules', '20–49 rule', 'rule 1', 'rule 2', 'volume rule', 'Overs', 'Unders'];
+  const order = ['ALL rules', '20–49 rule', 'rule 1', 'rule 2', 'volume rule', 'volume rule 2', 'Overs', 'Unders'];
   const lab = m => m ? `${(line - m).toFixed(1)}/${(line + m).toFixed(1)}` : line.toFixed(1);   // Under / Over line it was graded at
   const out = order.filter(k => R[k]).map(k => { const b = R[k], row = { rule: k, picks: b.picks };
     margins.forEach((m, i) => { const pl = b.wins[i] * (odds - 1) - (b.picks - b.wins[i]);
