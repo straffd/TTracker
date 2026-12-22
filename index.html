@@ -2734,7 +2734,9 @@ function render(){
     if(a.league) c.querySelector('.comp').textContent = a.league;
     c.querySelector('.line').textContent = [fixOuLine(a.line, a.ouPct, a.h2h), a.ouPct].filter(Boolean).join(' · ');
     if(isBot(a) && +a.wager > 0){ const u = el('span', 'tag unit', fmtU(+a.wager) + 'u'); u.style.setProperty('--c', 'var(--accent,var(--brand))'); u.title = 'Bet size (units) from the bot post'; c.querySelector('.tags').appendChild(u); }   // Bot plays only
-    tags.filter(t => (a.tags || []).includes(t.id)).forEach(t => c.querySelector('.tags').appendChild(tagChip(t)));   // in Settings order
+    tags.filter(t => (a.tags || []).includes(t.id)).forEach(t => { const ch = tagChip(t);   // in Settings order
+      if(t.id === 'sweep' && a.sweepFor){ ch.textContent += ' · ' + a.sweepFor; ch.title = `Auto's form pick: ${a.sweepFor} to win 3–0` + (a.sweepEst ? ` (est. ${Math.round(100 * a.sweepEst)}%)` : ''); }
+      c.querySelector('.tags').appendChild(ch); });
     const faces = faceRow(a); if(faces) c.querySelector('.when').appendChild(faces);   // friends who have it too, after the start time
     const fl = faceList(a); if(fl) c.querySelector('.row').after(fl);   // clicked: who's on it
     if(ringing.has(a.id)) c.setAttribute('aria-label', `${a.name} alarm going off, click to stop`);
@@ -4024,6 +4026,42 @@ function autoPick(h, line, at = Date.now(), opt = {}){   // at: the moment it's 
   const rule = !strict ? (volume ? 'volume rule' : 'volume rule 2') : n < 50 ? '20–49 rule' : rule1 ? 'rule 1' : 'rule 2';   // the first rule it passes
   return { rule, side, line, over, under: n - over, n, l5, l10, l20, l50, sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
 }
+/* Form sweep: on an Under that Safety's rules pick, Auto also looks at how both players are playing against OTHER opponents, today and
+   lately, and tags SWEEP on the player likely to win 3–0. j = the pair's /h2h reply (meetings seen from player h, and each player's last 20
+   results against others: { t, w, l }). Today (the last 12 hours) counts double. Player A gets the sweep when:
+     estimated chance (A's 3–0 win rate, B's 0–3 loss rate and A's 3–0 rate against B, averaged) is at least 40%;
+     A has played 2+ matches today and won most of them; B has lost more than won today, or lost over 60% of their last 10;
+     and A has won at least 20% of their meetings with B 3–0. */
+function sweepForm(j, now = Date.now()){
+  const R = j && j.recent, meets = (j && j.meetings) || []; if(!R || !R.h || !R.a || meets.length < 10) return null;
+  const day = now / 1000 - 12 * 3600, today = list => list.filter(x => x.t > day && x.t < now / 1000);
+  const rate = (list, f) => { const l = list.filter(x => x.t < now / 1000).slice(0, 20); if(l.length < 5) return null; let a = 0, t = 0; l.forEach(x => { const w = x.t > day ? 2 : 1; t += w; if(f(x)) a += w; }); return a / t; };
+  const h2hH = meets.filter(x => x.x > x.y && x.y === 0).length / meets.length, h2hA = meets.filter(x => x.y > x.x && x.x === 0).length / meets.length;
+  const judge = (A, B, h2h) => {
+    const sA = rate(A, x => x.w > x.l && x.l === 0), sB = rate(B, x => x.l > x.w && x.w === 0); if(sA == null || sB == null) return null;
+    const tA = today(A), tB = today(B), aw = tA.filter(x => x.w > x.l).length, bw = tB.filter(x => x.w > x.l).length, bl = tB.length - bw;
+    const b10 = B.filter(x => x.t < now / 1000).slice(0, 10), b10loss = b10.length ? b10.filter(x => x.l > x.w).length / b10.length : 0;
+    const est = (sA + sB + h2h) / 3;
+    const ok = est >= .4 && tA.length >= 2 && aw * 2 > tA.length && (bl > bw || b10loss > .6) && h2h >= .2;
+    return ok ? { est, sA, sB, h2h, todayA: `${aw}–${tA.length - aw}`, sweepsA: tA.filter(x => x.w > x.l && x.l === 0).length, todayB: `${bw}–${bl}` } : null;
+  };
+  const h = judge(R.h, R.a, h2hH), a = judge(R.a, R.h, h2hA);
+  if(h && (!a || h.est >= a.est)) return { who: 'h', ...h };
+  return a ? { who: 'a', ...a } : null;
+}
+// after Auto adds a Safety Under: fetch the pair's form and tag the sweep if it's on
+async function autoFormSweep(a, m){
+  try{
+    const key = `${m.hid}-${m.aid}`, hit = detailCache.get(key); let j = hit && Date.now() - hit.at < 10 * 60e3 ? hit.data : null;
+    if(!j){ const r = await authFetch(`${pushBase()}/h2h?h=${m.hid}&a=${m.aid}`); j = await r.json(); if(!r.ok || !j || !j.ok) return; detailCache.set(key, { at: Date.now(), data: j }); }
+    const f = sweepForm(j); if(!f) return;
+    const live = alarms.find(x => x.id === a.id); if(!live) return;   // closed meanwhile
+    const who = f.who === 'h' ? m.home : m.away, other = f.who === 'h' ? m.away : m.home, pc = v => Math.round(100 * v) + '%';
+    live.tags = [...new Set([...(live.tags || []), 'sweep'])]; live.sweepFor = who; live.sweepEst = +f.est.toFixed(3);
+    store.set('tt.alarms', alarms); render();
+    addMsg('bot', `Auto form sweep: ${who} to win 3–0 vs ${other} · ${who} ${f.todayA} today (${f.sweepsA} sweep${f.sweepsA === 1 ? '' : 's'}) · ${other} ${f.todayB} today · ${who} 3–0s lately ${pc(f.sA)} · ${other} swept lately ${pc(f.sB)} · H2H 3–0 ${pc(f.h2h)} · est. ${pc(f.est)}`);
+  }catch(e){}
+}
 function autoRun(){
   if(!autoOn() || !matchesData || !sync.histReady) return;
   const s = autoState(), now = Date.now(), del = store.get('tt.alarmDel', {}) || {}, added = [];
@@ -4036,10 +4074,11 @@ function autoRun(){
     const a = { id, name, start: m.time, ring: m.time - lead * 60000, lead, side: p.side, line: `${p.over}/${p.under}`, ouPct: Math.round(100 * p.over / p.n) + '%',
       edge: m.edge != null ? m.edge : null, h2h: p.n, league: compName(m.league), img: '', fired: false, added: now, tags: p.sweep ? ['sweep'] : [], mid: m.id,
       ...(m.hid && m.aid ? { hid: m.hid, aid: m.aid } : {}) };
-    alarms.push(a); added.push([a, p]);
+    alarms.push(a); added.push([a, p, m]);
   });
   if(!added.length) return;
   alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
+  added.forEach(([a, p, m]) => { if(p.side === 'UNDER' && !/^volume/.test(p.rule) && m.hid && m.aid) autoFormSweep(a, m); });   // Safety Unders: a sweep on form?
   const pc = v => v == null ? '—' : Math.round(100 * v) + '%';
   added.forEach(([a, p]) => addMsg('bot', `Auto added ${a.name} · ${fmtTime(a.start)} · ${p.side} ${p.line.toFixed(1)} · ${p.n >= 50 ? 'L50 ' + pc(p.l50) + ' · ' : ''}L20 ${pc(p.l20)} · L10 ${pc(p.l10)} · L5 ${pc(p.l5)}${p.sweep ? ' · SWEEP (' + pc(p.sw) + ' 3–0)' : ''}`));
 }
@@ -4047,6 +4086,7 @@ function autoRun(){
    mode: 'volume' backtests Volume mode instead of Safety:  await backtestAuto({ mode: 'volume' })
    Unders with the SWEEP tag are also scored as 1u Under + 0.5u Sweep (sweep odds 2.8 by default, a little under the usual 2.9 to be safe):
    change them with  await backtestAuto({ sweepOdds: 3.2, sweepStake: 0.5 })
+   It also replays the form sweep (a 3–0 on the player in form, tagged on Safety Unders) and prints how those would have done.
    Every pick is graded at the line it was picked at and at lines 1 and 2 points harder (picked at 74.5: Under below 73.5 / 72.5,
    Over above 75.5 / 76.5), each with its own hit rate and return.
    Add cushion: true to make rule 2 also need the last 20 at 60%+ on a line 2 points harder:  await backtestAuto({ cushion: true })
@@ -4072,6 +4112,8 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, mode = 'sa
   };
   // Under + Sweep: every Under with the SWEEP tag also gets sweepStake on a 3–0 by the player who sweeps more often in their meetings
   const S = { picks: 0, sweeps: 0, either: 0, wins: margins.map(() => 0) };
+  // form sweeps: every player's own results against others, newest first, built up as the history is replayed
+  const players = new Map(), FS = { picks: 0, hits: 0 }, histOf = (pid, opp) => (players.get(pid) || []).filter(x => x.o !== opp);
   const R = {}, add = (key, wins, tag, swept) => { const b = R[key] = R[key] || { picks: 0, wins: margins.map(() => 0), tags: 0, swept: 0 }; b.picks++; wins.forEach((w, i) => { if(w) b.wins[i]++; }); if(tag){ b.tags++; if(swept) b.swept++; } };
   for(const [id, t, lo, hi, lw, hw, sets] of rows){
     const key = lo + '-' + hi, past = pairs.get(key) || [], total = tot(sets);
@@ -4083,10 +4125,15 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, mode = 'sa
           const st = statsOf(past), loSweeps = st.sweepH >= st.sweepA, mine = loSweeps ? lw > hw && hw === 0 : hw > lw && lw === 0;   // the tagged player won 3–0
           S.picks++; if(mine) S.sweeps++; if(swept) S.either++; win.forEach((w, i) => { if(w) S.wins[i]++; });
         }
+        if(p.side === 'UNDER' && !/^volume/.test(p.rule)){   // a Safety Under: would the form sweep have been tagged, and did it land?
+          const f = sweepForm({ recent: { h: histOf(lo, hi), a: histOf(hi, lo) }, meetings: past.map(x => ({ x: x.lw, y: x.hw })) }, t * 1000);
+          if(f){ FS.picks++; if(f.who === 'h' ? lw > hw && hw === 0 : hw > lw && lw === 0) FS.hits++; }
+        }
         add('ALL rules', win, p.sweep, swept); add(p.rule, win, p.sweep, swept); add(p.side === 'OVER' ? 'Overs' : 'Unders', win, p.sweep, swept);
       }
     }
     past.unshift({ t, total, lw, hw }); pairs.set(key, past);
+    for(const [pid, o, w, l] of [[lo, hi, lw, hw], [hi, lo, hw, lw]]){ const h = players.get(pid) || []; h.unshift({ t, o, w, l }); if(h.length > 80) h.length = 80; players.set(pid, h); }
   }
   const order = ['ALL rules', '20–49 rule', 'rule 1', 'rule 2', 'volume rule', 'volume rule 2', 'Overs', 'Unders'];
   const lab = m => m ? `${(line - m).toFixed(1)}/${(line + m).toFixed(1)}` : line.toFixed(1);   // Under / Over line it was graded at
@@ -4106,6 +4153,11 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, mode = 'sa
     console.log(`Under + Sweep: ${S.picks} tagged Unders · 1u Under @${odds} + ${sweepStake}u Sweep @${sweepOdds} (return on the ${1 + sweepStake}u staked each time)`);
     console.table([combo]); out.combo = combo;
   }
+  if(FS.picks){   // form sweeps on Safety Unders: sweepStake on the chosen player to win 3–0
+    const pl = FS.hits * sweepStake * (sweepOdds - 1) - (FS.picks - FS.hits) * sweepStake;
+    const fs = { 'form sweeps': FS.picks, hit: (100 * FS.hits / FS.picks).toFixed(1) + '%', 'break-even': (100 / sweepOdds).toFixed(1) + '%', profit: pl.toFixed(1) + 'u', roi: (pl / (FS.picks * sweepStake) * 100).toFixed(1) + '%' };
+    console.log(`Form sweeps (on Safety Unders): ${sweepStake}u on the chosen player to win 3–0 @${sweepOdds}`); console.table([fs]); out.formSweep = fs;
+  } else console.log('Form sweeps: none would have been picked in this period.');
   return out;
 }
 buildFilters();
