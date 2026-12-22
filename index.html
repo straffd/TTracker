@@ -4266,6 +4266,51 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, mode = 'sa
   } else console.log('Form sweeps: none would have been picked in this period.');
   return out;
 }
+/* Your past bets with the windows you saw (run from the browser console):  await exportBetWindows()   or   await exportBetWindows({ line: 74.5 })
+   Each bet in your History is tied to its match in the history database (by the players and the start time, through BetsAPI's list of
+   finished matches for that day), then the pair's meetings BEFORE that match give L5 / L10 / L20 / L50 toward the side you bet, at the line,
+   plus the number of meetings and the whole-record share. Downloads bets-windows.csv (one row per bet) for the JZ model. */
+async function exportBetWindows({ line = 74.5, mine = plays } = {}){
+  const rows = []; let after = 0;
+  for(;;){ const r = await authFetch(`${pushBase()}/export?after=${after}&n=5000`), j = await r.json(); if(!j.ok) throw new Error(j.error || 'export failed'); rows.push(...j.rows); if(!j.more) break; after = j.last; }
+  console.log(`history: ${rows.length} results`);
+  const tot = s => { try{ const x = JSON.parse(s || '[]'); return x.length ? x.reduce((t, st) => t + st[0] + st[1], 0) : null; }catch(e){ return null; } };
+  const pairs = new Map(); rows.forEach(([id, t, lo, hi, lw, hw, sets]) => { const k = lo + '-' + hi; if(!pairs.has(k)) pairs.set(k, []); pairs.get(k).push({ t, total: tot(sets), lw, hw }); });
+  pairs.forEach(v => v.sort((a, b) => b.t - a.t));   // newest first
+  const ymdU = ms => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
+  const bets = mine.filter(p => p.start && ['OVER', 'UNDER'].includes(String(p.side).toUpperCase()));
+  const days = [...new Set(bets.flatMap(p => [ymdU(p.start - 30 * 60e3), ymdU(p.start + 30 * 60e3)]))].sort();
+  const events = [];
+  for(let i = 0; i < days.length; i++){
+    try{ const j = await (await authFetch(`${pushBase()}/ended?day=${days[i]}`)).json(); if(j.ok) events.push(...j.matches); else console.warn(days[i], j.error); }catch(e){ console.warn(days[i], e.message); }
+    if(i % 5 === 4 || i === days.length - 1) console.log(`looked up ${i + 1}/${days.length} days · ${events.length} finished matches`);
+  }
+  const bpl = (r, o, u) => r === 'cash' ? u * ((o || 1) - 1) : r === 'chalk' ? -u : 0;
+  const k0 = Math.round(line - 66.5), out = [], q = v => v == null ? '' : typeof v === 'number' ? +v.toFixed(4) : '"' + String(v).replace(/"/g, '""') + '"';
+  let matched = 0;
+  for(const p of bets){
+    const side = String(p.side).toUpperCase(), cands = events.filter(e => Math.abs(e.t * 1000 - p.start) <= 25 * 60e3 && sameMatch(p.name, p.start, `${e.home} vs ${e.away}`, e.t * 1000, 25 * 60e3));
+    const e = cands.sort((a, b) => Math.abs(a.t * 1000 - p.start) - Math.abs(b.t * 1000 - p.start))[0];
+    const pl = Array.isArray(p.bets) && p.bets.length ? p.bets.reduce((t, b) => t + bpl(b.result, +b.odds, +b.units || 0), 0) : bpl(p.result, +p.odds, +p.units || 0);
+    const staked = Array.isArray(p.bets) && p.bets.length ? p.bets.reduce((t, b) => t + (+b.units || 0), 0) : (+p.units || 0);
+    const row = { id: p.id, name: p.name, league: p.league, start: new Date(p.start).toISOString(), side, result: pl > 0 ? 'won' : pl < 0 ? 'lost' : 'void', pl, staked, bot: (p.tags || []).includes('bot') ? 1 : 0 };
+    if(e && e.hid && e.aid){
+      const lo = Math.min(+e.hid, +e.aid), hi = Math.max(+e.hid, +e.aid), past = (pairs.get(lo + '-' + hi) || []).filter(x => x.t < e.t), pts = past.filter(x => x.total != null);
+      const toward = x => side === 'OVER' ? x.total > line : x.total < line, w = n => { const r = pts.slice(0, n); return r.length ? r.filter(toward).length / r.length : null; };
+      const avg = n => { const r = pts.slice(0, n); return r.length ? r.reduce((t, x) => t + x.total, 0) / r.length : null; };
+      const self = (pairs.get(lo + '-' + hi) || []).find(x => x.t === e.t);
+      Object.assign(row, { matched: 1, event: e.id, meetings: past.length, withPoints: pts.length, all: pts.length ? pts.filter(toward).length / pts.length : null,
+        l5: w(5), l10: w(10), l20: w(20), l50: w(50), avg10: avg(10), avg20: avg(20), total: self ? self.total : null });
+      matched++;
+    } else row.matched = 0;
+    out.push(row);
+  }
+  const cols = ['id', 'name', 'league', 'start', 'side', 'result', 'pl', 'staked', 'bot', 'matched', 'event', 'meetings', 'withPoints', 'all', 'l5', 'l10', 'l20', 'l50', 'avg10', 'avg20', 'total'];
+  const csv = [cols.join(','), ...out.map(r => cols.map(c => q(r[c])).join(','))].join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'bets-windows.csv'; a.click();
+  console.log(`done: ${bets.length} bets, ${matched} tied to their match (${Math.round(100 * matched / Math.max(1, bets.length))}%) · line ${line} · downloaded bets-windows.csv`);
+  return { bets: bets.length, matched };
+}
 buildFilters();
 $('#matchesBtn').onclick = () => setMatches(!$('#matches').classList.contains('open'));
 addEventListener('keydown', e => { if(e.key === 'Escape' && detailIdx >= 0){ e.stopImmediatePropagation(); closeDetail(); } }, true);   // Esc closes the detail sheet first
