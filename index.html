@@ -1618,7 +1618,12 @@ function tidyMatchAlarms(list){
    again, it is removed here again (and from your account) instead of coming back after every refresh. */
 const rememberDeleted = ids => { const d = store.get('tt.alarmDel', {}) || {}, t = Date.now(); ids.forEach(id => { d[id] = t; }); store.set('tt.alarmDel', d);
   const au = store.get('tt.auto', null), shut = ids.filter(id => /^auto\d+_/.test(id));   // an Auto bet you closed: not added again until Auto is switched off and on
-  if(au && shut.length){ au.closed = [...new Set([...(au.closed || []), ...shut])].slice(-300); store.set('tt.auto', au); } };
+  if(au && shut.length){
+    // remembered by its players and start too: BetsAPI can list the same match again under a new id (moved, or listed twice)
+    const gone = shut.map(id => alarms.find(a => a.id === id)).filter(Boolean).map(a => ({ n: a.name, t: a.start, g: au.gen || 0, ...(/_sw/.test(a.id) ? { sw: 1 } : {}) }));   // sw: a possible sweep
+    au.closed = [...new Set([...(au.closed || []), ...shut])].slice(-300); au.closedM = [...(au.closedM || []), ...gone].slice(-300); store.set('tt.auto', au);
+    store.set('tt.autoGone', [...(store.get('tt.autoGone', []) || []), ...gone].filter(x => x.t > Date.now() - 2 * 864e5).slice(-300));   // this device's own copy (kept even if an older synced list comes back)
+  } };
 function purgeDeletedAlarms(){
   const d = store.get('tt.alarmDel', {}) || {}, cut = Date.now() - 30 * 864e5; let pruned = false;
   Object.keys(d).forEach(id => { if(d[id] < cut){ delete d[id]; pruned = true; } });
@@ -2732,7 +2737,7 @@ function render(){
     };
     c.querySelector('.names').onclick = e => { e.stopPropagation(); if(ringing.has(a.id)) stopAlarm(a.id); openLadbrokes(a); };
     if(a.league) c.querySelector('.comp').textContent = a.league;
-    c.querySelector('.line').textContent = [fixOuLine(a.line, a.ouPct, a.h2h), a.ouPct].filter(Boolean).join(' · ');
+    c.querySelector('.line').textContent = [a.bookLine ? `${a.bookLine} @${a.bookOdds} · model ${Math.round(100 * a.model)}%` : '', fixOuLine(a.line, a.ouPct, a.h2h), a.ouPct].filter(Boolean).join(' · ');   // Experimental picks: bet365's line, its odds and the model's chance
     if(isBot(a) && +a.wager > 0){ const u = el('span', 'tag unit', fmtU(+a.wager) + 'u'); u.style.setProperty('--c', 'var(--accent,var(--brand))'); u.title = 'Bet size (units) from the bot post'; c.querySelector('.tags').appendChild(u); }   // Bot plays only
     tags.filter(t => (a.tags || []).includes(t.id)).forEach(t => { const ch = tagChip(t);   // in Settings order
       if(t.id === 'sweep' && a.sweepFor){ ch.textContent += ' · ' + a.sweepFor; ch.title = `Auto's form pick: ${a.sweepFor} to win 3–0` + (a.sweepEst ? ` (est. ${Math.round(100 * a.sweepEst)}%)` : ''); }
@@ -3540,9 +3545,9 @@ function buildFilters(){
       const hrs = el('select', 'mf-chip mf-hours'); hrs.setAttribute('aria-label', 'Auto: how many hours ahead'); hrs.title = 'How far ahead Auto looks';
       for(let h = 1; h <= 12; h++){ const o = el('option', '', h + 'h'); o.value = h; o.selected = h === autoHours(); hrs.appendChild(o); }
       hrs.onchange = () => { store.set('tt.auto', { ...autoState(), hours: +hrs.value }); mfPaint(); autoRun(); };
-      const md = el('select', 'mf-chip mf-hours mf-mode'); md.setAttribute('aria-label', 'Auto mode'); md.title = 'Safety: your strict rules · Volume: also the two looser rules (more matches)';
-      [['safety', 'Safety'], ['volume', 'Volume']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; o.selected = v === autoMode(); md.appendChild(o); });
-      md.onchange = () => { store.set('tt.auto', { ...autoState(), mode: md.value }); mfPaint(); toast(md.value === 'volume' ? 'Auto: Volume mode (more matches)' : 'Auto: Safety mode'); autoRun(); };
+      const md = el('select', 'mf-chip mf-hours mf-mode'); md.setAttribute('aria-label', 'Auto mode'); md.title = 'Safety: your strict rules · Volume: also the two looser rules · Experimental: the model, against bet365\'s real line and odds';
+      [['safety', 'Safety'], ['volume', 'Volume'], ['experimental', 'Experimental']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; o.selected = v === autoMode(); md.appendChild(o); });
+      md.onchange = () => { store.set('tt.auto', { ...autoState(), mode: md.value }); mfPaint(); toast(md.value === 'volume' ? 'Auto: Volume mode (more matches)' : md.value === 'experimental' ? 'Auto: Experimental mode (the model, at bet365\'s line)' : 'Auto: Safety mode'); autoRun(); };
       const box = el('span', 'mf-autobox'); box.append(b, md, hrs); leagues.appendChild(box); }   // the switch, its mode and its hours: one joined control
     minRow.textContent = ''; MF_MINS.forEach(n => minRow.appendChild(chip(n + '+', mf.min === n, () => { mf.min = mf.min === n ? 0 : n; mfSave(); mfPaint(); mfDraw(); })));
     const pill = el('span', 'mf-pill', `Min ${mf.min} total`); pill.hidden = !mf.min; minRow.appendChild(pill);
@@ -3987,7 +3992,7 @@ $('#mdSave').onclick = () => {
 let autoAllowed = false, autoTimer = 0;
 const autoState = () => store.get('tt.auto', null) || { on: false, gen: 0, closed: [] };
 const autoOn = () => autoAllowed && !!autoState().on;
-const autoMode = () => autoState().mode === 'volume' ? 'volume' : 'safety';   // Safety (the strict rules) or Volume (also the looser rule)
+const autoMode = () => ['volume', 'experimental'].includes(autoState().mode) ? autoState().mode : 'safety';   // Safety (the strict rules) or Volume (also the looser rule)
 const autoHours = () => Math.min(12, Math.max(1, Math.round(+autoState().hours || 4)));   // how far ahead Auto looks: 1–12 hours (4 unless changed)
 function autoSwitch(on){
   const s = autoState();
@@ -4028,10 +4033,10 @@ function autoPick(h, line, at = Date.now(), opt = {}){   // at: the moment it's 
 }
 /* Form sweep: on an Under that Safety's rules pick, Auto also looks at how both players are playing against OTHER opponents, today and
    lately, and tags SWEEP on the player likely to win 3–0. j = the pair's /h2h reply (meetings seen from player h, and each player's last 20
-   results against others: { t, w, l }). Today (the last 12 hours) counts double. Player A gets the sweep when:
-     estimated chance (A's 3–0 win rate, B's 0–3 loss rate and A's 3–0 rate against B, averaged) is at least 40%;
-     A has played 2+ matches today and won most of them; B has lost more than won today, or lost over 60% of their last 10;
-     and A has won at least 20% of their meetings with B 3–0. */
+   results against others: { t, w, l }). Today (the last 12 hours) counts double. Led by A's recent form, A gets the sweep when:
+     A won 70%+ of their last 10 against others and won 3–0 in 30%+ of their recent matches;
+     B won no more than half of their last 10; A won at least half of their meetings with B;
+     and the estimate (A's 3–0 win rate, B's 0–3 loss rate and A's 3–0 rate against B, averaged) is at least 30%. */
 function sweepForm(j, now = Date.now()){
   const R = j && j.recent, meets = (j && j.meetings) || []; if(!R || !R.h || !R.a || meets.length < 10) return null;
   const day = now / 1000 - 12 * 3600, today = list => list.filter(x => x.t > day && x.t < now / 1000);
@@ -4042,10 +4047,14 @@ function sweepForm(j, now = Date.now()){
     const tA = today(A), tB = today(B), aw = tA.filter(x => x.w > x.l).length, bw = tB.filter(x => x.w > x.l).length, bl = tB.length - bw;
     const b10 = B.filter(x => x.t < now / 1000).slice(0, 10), b10loss = b10.length ? b10.filter(x => x.l > x.w).length / b10.length : 0;
     const est = (sA + sB + h2h) / 3;
-    const ok = est >= .4 && tA.length >= 2 && aw * 2 > tA.length && (bl > bw || b10loss > .6) && h2h >= .2;
-    return ok ? { est, sA, sB, h2h, todayA: `${aw}–${tA.length - aw}`, sweepsA: tA.filter(x => x.w > x.l && x.l === 0).length, todayB: `${bw}–${bl}` } : null;
+    const a10 = A.filter(x => x.t < now / 1000).slice(0, 10), a10win = a10.length ? a10.filter(x => x.w > x.l).length / a10.length : 0;
+    const winH2H = winShare;   // A's share of wins in their meetings (set by the caller below)
+    // led by A's form: A won 70%+ of their last 10 and wins 3–0 often; B no better than even lately; A ahead in their meetings
+    const ok = a10.length >= 5 && a10win >= .7 && sA >= .3 && 1 - b10loss <= .5 && winH2H >= .5 && est >= .3;
+    return ok ? { est, sA, sB, h2h, a10win, b10win: 1 - b10loss, winH2H, todayA: `${aw}–${tA.length - aw}`, sweepsA: tA.filter(x => x.w > x.l && x.l === 0).length, todayB: `${bw}–${bl}` } : null;
   };
-  const h = judge(R.h, R.a, h2hH), a = judge(R.a, R.h, h2hA);
+  let winShare = meets.filter(x => x.x > x.y).length / meets.length; const h = judge(R.h, R.a, h2hH);
+  winShare = 1 - winShare; const a = judge(R.a, R.h, h2hA);
   if(h && (!a || h.est >= a.est)) return { who: 'h', ...h };
   return a ? { who: 'a', ...a } : null;
 }
@@ -4059,16 +4068,96 @@ async function autoFormSweep(a, m){
     const who = f.who === 'h' ? m.home : m.away, other = f.who === 'h' ? m.away : m.home, pc = v => Math.round(100 * v) + '%';
     live.tags = [...new Set([...(live.tags || []), 'sweep'])]; live.sweepFor = who; live.sweepEst = +f.est.toFixed(3);
     store.set('tt.alarms', alarms); render();
-    addMsg('bot', `Auto form sweep: ${who} to win 3–0 vs ${other} · ${who} ${f.todayA} today (${f.sweepsA} sweep${f.sweepsA === 1 ? '' : 's'}) · ${other} ${f.todayB} today · ${who} 3–0s lately ${pc(f.sA)} · ${other} swept lately ${pc(f.sB)} · H2H 3–0 ${pc(f.h2h)} · est. ${pc(f.est)}`);
+    addMsg('bot', `Auto form sweep: ${who} to win 3–0 vs ${other} · ${who} won ${pc(f.a10win)} of last 10 (3–0 in ${pc(f.sA)} lately${f.todayA !== '0–0' ? `, ${f.todayA} today` : ''}) · ${other} won ${pc(f.b10win)} of last 10 · H2H ${who} wins ${pc(f.winH2H)}, 3–0 ${pc(f.h2h)} · est. ${pc(f.est)}`);
   }catch(e){}
+}
+/* ---------- Experimental mode: the model ----------
+   Judges each match at bet365's real total-points line and odds (the Worker records them) instead of a fixed line. Its chance of Over:
+     head-to-head: the share of meetings over the line, recent meetings counting more (a meeting 15 back counts half), pulled towards 50%
+       when there are few (as if 8 more meetings had gone 50/50);
+     form: each player's last 20 matches against OTHER opponents, the share over the line, pulled towards 50% the same way;
+     chance = 65% head-to-head + 35% form.
+   It bets the side whose chance beats the price by 5 points or more (Over chance vs 1 / Over odds, Under the same), with 20+ meetings.
+   v1: the weights are set by hand, to be tuned once enough real lines and results are recorded. */
+function modelPick(j, book){
+  if(!j || !book || !(book.line > 0) || !(book.over > 1) || !(book.under > 1)) return null;
+  const L = book.line, tots = (j.meetings || []).filter(x => x.sets && x.sets.length).map(x => x.sets.reduce((t, s) => t + s[0] + s[1], 0));
+  if(tots.length < 20) return null;
+  let sw = 0, sw2 = 0, so = 0; tots.forEach((t, i) => { const w = Math.pow(.5, i / 15); sw += w; sw2 += w * w; if(t > L) so += w; });
+  const nEff = sw * sw / sw2, h2h = (so / sw * nEff + .5 * 8) / (nEff + 8);
+  const f = [...((j.form && j.form.h) || []), ...((j.form && j.form.a) || [])], form = f.length ? (f.filter(t => t > L).length + .5 * 8) / (f.length + 8) : null;
+  const pOver = form == null ? h2h : .65 * h2h + .35 * form;
+  const eO = pOver - 1 / book.over, eU = (1 - pOver) - 1 / book.under;
+  const side = eO >= eU ? 'OVER' : 'UNDER', edge = Math.max(eO, eU); if(edge < .05) return null;
+  const over = tots.filter(t => t > L).length;
+  return { side, line: L, odds: side === 'OVER' ? book.over : book.under, p: side === 'OVER' ? pOver : 1 - pOver, need: 1 / (side === 'OVER' ? book.over : book.under),
+    edge, h2h: side === 'OVER' ? h2h : 1 - h2h, form: form == null ? null : side === 'OVER' ? form : 1 - form, n: tots.length, over, under: tots.length - over, open: book.open };
+}
+let modelBusy = false;
+async function autoModelRun(){
+  if(modelBusy) return; modelBusy = true;
+  try{
+    const s = autoState(), now = Date.now(), del = store.get('tt.alarmDel', {}) || {};
+    const gone = [...(s.closedM || []), ...(store.get('tt.autoGone', []) || [])].filter(c => (c.g || 0) === (s.gen || 0) && !c.sw);   // Over/Unders you closed
+    const todo = (matchesData.matches || []).filter(m => m.time > now && m.time <= now + autoHours() * 36e5 && !mf.off.includes(m.league) && m.book && m.hid && m.aid
+      && (m.h2h ? m.h2h.n >= 20 : true)).slice(0, 25);   // a few at a time: each needs the pair's full head-to-head
+    for(const m of todo){
+      if(!autoOn() || autoMode() !== 'experimental') break;
+      const id = `auto${s.gen}_${m.id}`, name = `${m.home} vs ${m.away}`;
+      if((s.closed || []).includes(id) || del[id] || gone.some(c => sameMatch(c.n, c.t, name, m.time, 45 * 60e3))) continue;
+      if(alarms.some(x => x.id === id || x.mid === m.id || sameMatch(x.name, x.start, name, m.time)) || plays.some(x => sameMatch(x.name, x.start, name, m.time))) continue;
+      const key = `${m.hid}-${m.aid}`, hit = detailCache.get(key); let j = hit && now - hit.at < 10 * 60e3 ? hit.data : null;
+      if(!j){ try{ const r = await authFetch(`${pushBase()}/h2h?h=${m.hid}&a=${m.aid}`); j = await r.json(); if(!r.ok || !j || !j.ok) continue; detailCache.set(key, { at: Date.now(), data: j }); }catch(e){ continue; } }
+      const q = modelPick(j, m.book); if(!q) continue;
+      if(alarms.some(x => x.id === id || x.mid === m.id)) continue;   // added meanwhile
+      const a = { id, name, start: m.time, ring: m.time - lead * 60000, lead, side: q.side, line: `${q.over}/${q.under}`, ouPct: Math.round(100 * q.over / q.n) + '%',
+        edge: m.edge != null ? m.edge : null, h2h: q.n, league: compName(m.league), img: '', fired: false, added: Date.now(), tags: [], mid: m.id, hid: m.hid, aid: m.aid,
+        bookLine: q.line, bookOdds: q.odds, model: +q.p.toFixed(3) };
+      alarms.push(a); alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
+      const pc = v => v == null ? '—' : Math.round(100 * v) + '%';
+      addMsg('bot', `Model added ${name} · ${fmtTime(m.time)} · ${q.side} ${q.line} @${q.odds} (bet365${q.open != null && q.open !== q.line ? `, opened ${q.open}` : ''}) · model ${pc(q.p)} vs ${pc(q.need)} needed · H2H ${pc(q.h2h)} (${q.n} meetings) · form ${pc(q.form)}`);
+      if(q.side === 'UNDER') autoFormSweep(a, m);   // the form sweep works here too
+    }
+  } finally { modelBusy = false; }
+}
+// Possible sweeps: every match in Auto's window (not just its Unders) is checked for a good sweep, and one that fits is added as a
+// sweep-only bet (SWEEP · player, no Over/Under) for you to judge. Not on a match Auto backs Over. A few new pairs are looked up each run.
+let sweepBusy = false;
+async function autoSweepScan(){
+  if(sweepBusy) return; sweepBusy = true;
+  try{
+    const s = autoState(), now = Date.now(), del = store.get('tt.alarmDel', {}) || {};
+    const gone = [...(s.closedM || []), ...(store.get('tt.autoGone', []) || [])].filter(c => (c.g || 0) === (s.gen || 0) && c.sw);   // possible sweeps you closed
+    const todo = (matchesData.matches || []).filter(m => m.time > now && m.time <= now + autoHours() * 36e5 && !mf.off.includes(m.league) && m.hid && m.aid && (!m.h2h || m.h2h.n >= 10));
+    let lookups = 0;
+    for(const m of todo){
+      if(!autoOn()) break;
+      const id = `auto${s.gen}_sw${m.id}`, name = `${m.home} vs ${m.away}`;
+      if((s.closed || []).includes(id) || del[id] || gone.some(c => sameMatch(c.n, c.t, name, m.time, 45 * 60e3))) continue;
+      if(alarms.some(x => x.mid === m.id || sameMatch(x.name, x.start, name, m.time)) || plays.some(x => sameMatch(x.name, x.start, name, m.time))) continue;   // already a bet (an Under gets the tag instead)
+      const key = `${m.hid}-${m.aid}`, hit = detailCache.get(key); let j = hit && now - hit.at < 10 * 60e3 ? hit.data : null;
+      if(!j){ if(++lookups > 12) break; try{ const r = await authFetch(`${pushBase()}/h2h?h=${m.hid}&a=${m.aid}`); j = await r.json(); if(!r.ok || !j || !j.ok) continue; detailCache.set(key, { at: Date.now(), data: j }); }catch(e){ continue; } }
+      const f = sweepForm(j); if(!f) continue;
+      if(alarms.some(x => x.mid === m.id || sameMatch(x.name, x.start, name, m.time))) continue;   // added meanwhile
+      const who = f.who === 'h' ? m.home : m.away, other = f.who === 'h' ? m.away : m.home, pc = v => Math.round(100 * v) + '%';
+      const a = { id, name, start: m.time, ring: m.time - lead * 60000, lead, side: '', line: '', ouPct: '', edge: null, league: compName(m.league), img: '', fired: false,
+        added: Date.now(), tags: ['sweep'], sweepFor: who, sweepEst: +f.est.toFixed(3), mid: m.id, hid: m.hid, aid: m.aid };
+      alarms.push(a); alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
+      addMsg('bot', `Possible sweep: ${who} to win 3–0 vs ${other} · ${fmtTime(m.time)} · ${who} won ${pc(f.a10win)} of last 10 (3–0 in ${pc(f.sA)} lately${f.todayA !== '0–0' ? `, ${f.todayA} today` : ''}) · ${other} won ${pc(f.b10win)} of last 10 · H2H ${who} wins ${pc(f.winH2H)}, 3–0 ${pc(f.h2h)} · est. ${pc(f.est)}`);
+    }
+  } finally { sweepBusy = false; }
 }
 function autoRun(){
   if(!autoOn() || !matchesData || !sync.histReady) return;
+  setTimeout(autoSweepScan, 1500);   // after the main picks, so a match it backs gets the tag instead
+  if(autoMode() === 'experimental') return void autoModelRun();
   const s = autoState(), now = Date.now(), del = store.get('tt.alarmDel', {}) || {}, added = [];
+  const gone = [...(s.closedM || []), ...(store.get('tt.autoGone', []) || [])].filter(c => (c.g || 0) === (s.gen || 0) && !c.sw);   // Over/Unders closed since Auto was last switched on
   (matchesData.matches || []).forEach(m => {
     if(!(m.time > now && m.time <= now + autoHours() * 36e5) || mf.off.includes(m.league)) return;
     const id = `auto${s.gen}_${m.id}`, name = `${m.home} vs ${m.away}`;
     if((s.closed || []).includes(id) || del[id]) return;   // closed by you since Auto was switched on
+    if(gone.some(c => sameMatch(c.n, c.t, name, m.time, 45 * 60e3))) return;   // the same match under another id
     if(alarms.some(x => x.id === id || x.mid === m.id || sameMatch(x.name, x.start, name, m.time)) || plays.some(x => sameMatch(x.name, x.start, name, m.time))) return;
     const st = matchStats.get(m.id), p = autoPick(st && st !== 'x' && st.h2h, mf.line, now, { mode: autoMode() }); if(!p) return;
     const a = { id, name, start: m.time, ring: m.time - lead * 60000, lead, side: p.side, line: `${p.over}/${p.under}`, ouPct: Math.round(100 * p.over / p.n) + '%',
@@ -5101,7 +5190,7 @@ async function startSync(user){
     const push = new Set();
     if(usnap.exists()){
       const u = usnap.data();
-      PREF_KEYS.forEach(k => { const f = k.slice(3); if(f in u) setRaw(k, u[f]); else if(localStorage.getItem(k) != null) push.add(k); });
+      PREF_KEYS.forEach(k => { const f = k.slice(3); if(f in u) setRaw(k, k === 'tt.auto' ? autoMerge(localStorage.getItem(k), u[f], () => push.add(k)) : u[f]); else if(localStorage.getItem(k) != null) push.add(k); });
       sync.legacy = typeof u.history === 'string' ? (() => { try{ return JSON.parse(u.history) || []; }catch(e){ return []; } })() : null;   // old single-field history
       sync.legacyRaw = u.history;
     } else {
@@ -5134,7 +5223,8 @@ function listen(){
   sync.unsubs.push(F.onSnapshot(uref, snap => {
     if(skip(snap) || !snap.exists()) return;
     const u = snap.data(); let changed = false;
-    PREF_KEYS.forEach(k => { const f = k.slice(3); if(f in u && !sync.pending.has(k) && localStorage.getItem(k) !== u[f]){ setRaw(k, u[f]); changed = true; } });
+    PREF_KEYS.forEach(k => { const f = k.slice(3); if(f in u && !sync.pending.has(k) && localStorage.getItem(k) !== u[f]){
+      setRaw(k, k === 'tt.auto' ? autoMerge(localStorage.getItem(k), u[f], () => { sync.pending.add(k); clearTimeout(sync.timer); sync.timer = setTimeout(flush, 500); }) : u[f]); changed = true; } });
     // an old version of the app (not updated yet) still saved its whole history here: merge in any bets it added
     if(typeof u.history === 'string' && u.history !== sync.legacyRaw && sync.histReady && !sync.pending.has('tt.history')){
       sync.legacyRaw = u.history;
@@ -5224,6 +5314,16 @@ async function renderInvites(){
     });
   }catch(e){ actl.appendChild(el('span', 'st', 'Publish the new Firestore rules to use this.')); }
   box.append(albl, actl);
+}
+// Auto's state from your account: the newer switch-on (gen) wins, but bets closed in the same run are never forgotten: an older copy
+// arriving late (another device, or a save still on its way) can't bring a closed bet back. more() is called when this device knew more.
+function autoMerge(localRaw, remoteRaw, more){
+  let L = null, R = null; try{ L = JSON.parse(localRaw); }catch(e){} try{ R = JSON.parse(remoteRaw); }catch(e){}
+  if(!L || !R || (L.gen || 0) !== (R.gen || 0)) return remoteRaw;
+  const closed = [...new Set([...(R.closed || []), ...(L.closed || [])])].slice(-300);
+  const key = c => c.n + '|' + c.t, seen = new Set((R.closedM || []).map(key)), closedM = [...(R.closedM || []), ...(L.closedM || []).filter(c => !seen.has(key(c)))].slice(-300);
+  if(closed.length === (R.closed || []).length && closedM.length === (R.closedM || []).length) return remoteRaw;
+  more(); return JSON.stringify({ ...R, closed, closedM });
 }
 // Auto mode for an account you've given it to (Settings → Auto mode access): its autoUsers document exists
 async function checkAutoAccess(){
