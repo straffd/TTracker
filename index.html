@@ -670,7 +670,7 @@ html.tab-left:not(.phone) .mf-top{padding-left:calc(var(--pltab-w, 0px) + 12px)}
 html.tab-right:not(.phone) .mf-top{padding-right:calc(var(--pltab-w, 0px) + 12px)}
 .mf-sf{display:flex}
 .mf-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
-.mf-autobox{display:inline-flex;white-space:nowrap} .mf-autobox .mf-auto{border-radius:999px 0 0 999px} .mf-autobox .mf-hours{border-radius:0 999px 999px 0;margin-left:1px}
+.mf-autobox{display:inline-flex;white-space:nowrap} .mf-autobox .mf-auto{border-radius:999px 0 0 999px} .mf-autobox .mf-hours{border-radius:0 999px 999px 0;margin-left:1px} .mf-autobox .mf-mode{border-radius:0}
 .mf-chip.mf-hours{padding:7px 10px;appearance:none;-webkit-appearance:none;text-align:center;cursor:pointer} .mf-chip.mf-hours option{background:#1b1e24;color:#fff}
 .mf-chip.mf-auto[aria-pressed="true"]{background:#34d86f;color:#0b1a10}
 .mf-chip{padding:7px 14px;border-radius:999px;border:none;background:rgba(255,255,255,.09);color:#aeb5c2;font:700 12px var(--sans);cursor:pointer} .mf-chip[aria-pressed="true"]{background:#d6b04a;color:#17130a}
@@ -3538,7 +3538,10 @@ function buildFilters(){
       const hrs = el('select', 'mf-chip mf-hours'); hrs.setAttribute('aria-label', 'Auto: how many hours ahead'); hrs.title = 'How far ahead Auto looks';
       for(let h = 1; h <= 12; h++){ const o = el('option', '', h + 'h'); o.value = h; o.selected = h === autoHours(); hrs.appendChild(o); }
       hrs.onchange = () => { store.set('tt.auto', { ...autoState(), hours: +hrs.value }); mfPaint(); autoRun(); };
-      const box = el('span', 'mf-autobox'); box.append(b, hrs); leagues.appendChild(box); }   // the switch and its hours: one joined control
+      const md = el('select', 'mf-chip mf-hours mf-mode'); md.setAttribute('aria-label', 'Auto mode'); md.title = 'Safety: your strict rules · Volume: also the looser rule (more matches)';
+      [['safety', 'Safety'], ['volume', 'Volume']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; o.selected = v === autoMode(); md.appendChild(o); });
+      md.onchange = () => { store.set('tt.auto', { ...autoState(), mode: md.value }); mfPaint(); toast(md.value === 'volume' ? 'Auto: Volume mode (more matches)' : 'Auto: Safety mode'); autoRun(); };
+      const box = el('span', 'mf-autobox'); box.append(b, md, hrs); leagues.appendChild(box); }   // the switch, its mode and its hours: one joined control
     minRow.textContent = ''; MF_MINS.forEach(n => minRow.appendChild(chip(n + '+', mf.min === n, () => { mf.min = mf.min === n ? 0 : n; mfSave(); mfPaint(); mfDraw(); })));
     const pill = el('span', 'mf-pill', `Min ${mf.min} total`); pill.hidden = !mf.min; minRow.appendChild(pill);
     const reset = el('button', 'mf-reset', 'Reset'); reset.type = 'button';
@@ -3972,6 +3975,7 @@ $('#mdSave').onclick = () => {
    While the Auto switch is on, every time the match list refreshes (once a minute, also with the Matches list closed) each match
    starting in the next 4 hours (or the 1–12 chosen beside the switch) is checked against its head-to-head at the O/U line from the filters, in the competitions switched on:
      20–49 meetings: last 20 and last 10 at least 70% the same way, last 5 at least 60%;
+     (that's Safety mode; Volume mode also takes last 20 65%+, last 10 60%+, last 5 40%+ and, with 50+ meetings, last 50 54%+)
      50+ meetings:   last 50 at least 55%, last 20 and last 10 at least 70%, last 5 at least 40%;
                      or last 50 and last 20 both at least 70% with the last 10 at least 50% and a meeting in the last 60 days
                      (the last 5 doesn't matter).  (A rule 3, last 50 just over half, was dropped: it lost money in the backtest.)
@@ -3980,10 +3984,11 @@ $('#mdSave').onclick = () => {
 let autoAllowed = false, autoTimer = 0;
 const autoState = () => store.get('tt.auto', null) || { on: false, gen: 0, closed: [] };
 const autoOn = () => autoAllowed && !!autoState().on;
+const autoMode = () => autoState().mode === 'volume' ? 'volume' : 'safety';   // Safety (the strict rules) or Volume (also the looser rule)
 const autoHours = () => Math.min(12, Math.max(1, Math.round(+autoState().hours || 4)));   // how far ahead Auto looks: 1–12 hours (4 unless changed)
 function autoSwitch(on){
   const s = autoState();
-  store.set('tt.auto', on ? { on: true, gen: (s.gen || 0) + 1, closed: [], hours: s.hours } : { ...s, on: false });   // on again: a fresh start, closed bets can come back
+  store.set('tt.auto', on ? { on: true, gen: (s.gen || 0) + 1, closed: [], hours: s.hours, mode: s.mode } : { ...s, on: false });   // on again: a fresh start, closed bets can come back
   mfPaint(); toast(on ? `Auto on: fitting matches in the next ${autoHours()} hours are added to your Bets` : 'Auto off'); autoKick();
 }
 function autoKick(){
@@ -4007,10 +4012,13 @@ function autoPick(h, line, at = Date.now(), opt = {}){   // at: the moment it's 
   const cushionOk = !opt.cushion || (k2 >= 0 && k2 <= 16 && h.r20 && h.r20.n && (side === 'OVER' ? h.r20.c[k2] : h.r20.n - h.r20.c[k2]) / h.r20.n >= .6);
   const rule1 = n >= 50 && l50 != null && l50 >= .55 && l20 >= .7 && l10 >= .7 && l5 >= .4;
   const rule2 = n >= 50 && l50 != null && l50 >= .7 && l20 >= .7 && l10 >= .5 && recent && cushionOk;   // strong last 50 + last 20, last 10 not turned
-  const ok = n >= 50 ? rule1 || rule2 : l20 >= .7 && l10 >= .7 && l5 >= .6;
+  const strict = n >= 50 ? rule1 || rule2 : l20 >= .7 && l10 >= .7 && l5 >= .6;
+  // Volume mode also takes: last 20 at least 65%, last 10 at least 60%, last 5 at least 40%, and the last 50 at least 54% when there are 50+
+  const volume = opt.mode === 'volume' && l20 >= .65 && l10 >= .6 && l5 >= .4 && (n < 50 || (l50 != null && l50 >= .54));
+  const ok = strict || volume;
   if(!ok) return null;
   const sw = h.sweepH != null && h.n ? Math.max(h.sweepH, h.sweepA) / h.n : null;
-  const rule = n < 50 ? '20–49 rule' : rule1 ? 'rule 1' : 'rule 2';   // the first rule it passes
+  const rule = !strict ? 'volume rule' : n < 50 ? '20–49 rule' : rule1 ? 'rule 1' : 'rule 2';   // the first rule it passes
   return { rule, side, line, over, under: n - over, n, l5, l10, l20, l50, sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
 }
 function autoRun(){
@@ -4021,7 +4029,7 @@ function autoRun(){
     const id = `auto${s.gen}_${m.id}`, name = `${m.home} vs ${m.away}`;
     if((s.closed || []).includes(id) || del[id]) return;   // closed by you since Auto was switched on
     if(alarms.some(x => x.id === id || x.mid === m.id || sameMatch(x.name, x.start, name, m.time)) || plays.some(x => sameMatch(x.name, x.start, name, m.time))) return;
-    const st = matchStats.get(m.id), p = autoPick(st && st !== 'x' && st.h2h, mf.line); if(!p) return;
+    const st = matchStats.get(m.id), p = autoPick(st && st !== 'x' && st.h2h, mf.line, now, { mode: autoMode() }); if(!p) return;
     const a = { id, name, start: m.time, ring: m.time - lead * 60000, lead, side: p.side, line: `${p.over}/${p.under}`, ouPct: Math.round(100 * p.over / p.n) + '%',
       edge: m.edge != null ? m.edge : null, h2h: p.n, league: compName(m.league), img: '', fired: false, added: now, tags: p.sweep ? ['sweep'] : [], mid: m.id,
       ...(m.hid && m.aid ? { hid: m.hid, aid: m.aid } : {}) };
@@ -4033,6 +4041,7 @@ function autoRun(){
   added.forEach(([a, p]) => addMsg('bot', `Auto added ${a.name} · ${fmtTime(a.start)} · ${p.side} ${p.line.toFixed(1)} · ${p.n >= 50 ? 'L50 ' + pc(p.l50) + ' · ' : ''}L20 ${pc(p.l20)} · L10 ${pc(p.l10)} · L5 ${pc(p.l5)}${p.sweep ? ' · SWEEP (' + pc(p.sw) + ' 3–0)' : ''}`));
 }
 /* Backtest of the Auto rules (run from the browser console):  await backtestAuto()   or   await backtestAuto({ days: 90, line: 74.5, odds: 1.81 })
+   mode: 'volume' backtests Volume mode instead of Safety:  await backtestAuto({ mode: 'volume' })
    Unders with the SWEEP tag are also scored as 1u Under + 0.5u Sweep (sweep odds 2.8 by default, a little under the usual 2.9 to be safe):
    change them with  await backtestAuto({ sweepOdds: 3.2, sweepStake: 0.5 })
    Every pick is graded at the line it was picked at and at lines 1 and 2 points harder (picked at 74.5: Under below 73.5 / 72.5,
@@ -4040,7 +4049,7 @@ function autoRun(){
    Add cushion: true to make rule 2 also need the last 20 at 60%+ on a line 2 points harder:  await backtestAuto({ cushion: true })
    Every finished match of the last `days` days is judged by autoPick (the same rules Auto uses) with only the meetings the pair had
    BEFORE it, and the pick is checked against the real total. Prints picks, hit rate and profit at flat 1u for each rule. */
-async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, cushion = false, margins = [0, 1, 2], sweepOdds = 2.8, sweepStake = 0.5 } = {}){   // each pick is graded at the line and at lines 1 and 2 points harder (Over above line + m, Under below line − m)   // cushion: true = rules 2 and 3 need the cushion
+async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, mode = 'safety', cushion = false, margins = [0, 1, 2], sweepOdds = 2.8, sweepStake = 0.5 } = {}){   // each pick is graded at the line and at lines 1 and 2 points harder (Over above line + m, Under below line − m)   // cushion: true = rules 2 and 3 need the cushion
   const rows = []; let after = 0;
   for(;;){   // the whole history, a page at a time
     const r = await authFetch(`${pushBase()}/export?after=${after}&n=5000`), j = await r.json();
@@ -4064,7 +4073,7 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, cushion = 
   for(const [id, t, lo, hi, lw, hw, sets] of rows){
     const key = lo + '-' + hi, past = pairs.get(key) || [], total = tot(sets);
     if(t >= from && total != null && past.length >= 20){
-      const p = autoPick(statsOf(past), line, t * 1000, { cushion });
+      const p = autoPick(statsOf(past), line, t * 1000, { cushion, mode });
       if(p){
         const win = margins.map(m => p.side === 'OVER' ? total > line + m : total < line - m), swept = Math.min(lw, hw) === 0;
         if(p.sweep){
@@ -4076,13 +4085,13 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, cushion = 
     }
     past.unshift({ t, total, lw, hw }); pairs.set(key, past);
   }
-  const order = ['ALL rules', '20–49 rule', 'rule 1', 'rule 2', 'Overs', 'Unders'];
+  const order = ['ALL rules', '20–49 rule', 'rule 1', 'rule 2', 'volume rule', 'Overs', 'Unders'];
   const lab = m => m ? `${(line - m).toFixed(1)}/${(line + m).toFixed(1)}` : line.toFixed(1);   // Under / Over line it was graded at
   const out = order.filter(k => R[k]).map(k => { const b = R[k], row = { rule: k, picks: b.picks };
     margins.forEach((m, i) => { const pl = b.wins[i] * (odds - 1) - (b.picks - b.wins[i]);
       row[`hit ${lab(m)}`] = (100 * b.wins[i] / b.picks).toFixed(1) + '%'; row[`roi ${lab(m)}`] = (pl / b.picks * 100).toFixed(1) + '%'; });
     row.sweepTagged = b.tags ? `${b.tags} (3–0 in ${(100 * b.swept / b.tags).toFixed(0)}%)` : '—'; return row; });
-  console.log(`Backtest: last ${days} days · picked at ${line} · graded at ${margins.map(lab).join(', ')} (Under/Over) · odds ${odds}${cushion ? ' · cushion on rule 2' : ''} (break-even ${(100 / odds).toFixed(1)}%) · ${rows.length} results in the history`);
+  console.log(`Backtest: ${mode === 'volume' ? 'Volume' : 'Safety'} mode · last ${days} days · picked at ${line} · graded at ${margins.map(lab).join(', ')} (Under/Over) · odds ${odds}${cushion ? ' · cushion on rule 2' : ''} (break-even ${(100 / odds).toFixed(1)}%) · ${rows.length} results in the history`);
   console.table(out);
   if(S.picks){   // the Under + Sweep pairs: 1u on the Under at `odds`, sweepStake on the sweep at sweepOdds
     const sw = S.sweeps * sweepStake * (sweepOdds - 1) - (S.picks - S.sweeps) * sweepStake, staked = S.picks * (1 + sweepStake);
