@@ -3545,9 +3545,9 @@ function buildFilters(){
       const hrs = el('select', 'mf-chip mf-hours'); hrs.setAttribute('aria-label', 'Auto: how many hours ahead'); hrs.title = 'How far ahead Auto looks';
       for(let h = 1; h <= 12; h++){ const o = el('option', '', h + 'h'); o.value = h; o.selected = h === autoHours(); hrs.appendChild(o); }
       hrs.onchange = () => { store.set('tt.auto', { ...autoState(), hours: +hrs.value }); mfPaint(); autoRun(); };
-      const md = el('select', 'mf-chip mf-hours mf-mode'); md.setAttribute('aria-label', 'Auto mode'); md.title = 'Safety: your strict rules · Volume: also the two looser rules · Experimental: the model, against bet365\'s real line and odds';
-      [['safety', 'Safety'], ['volume', 'Volume'], ['experimental', 'Experimental']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; o.selected = v === autoMode(); md.appendChild(o); });
-      md.onchange = () => { store.set('tt.auto', { ...autoState(), mode: md.value }); mfPaint(); toast(md.value === 'volume' ? 'Auto: Volume mode (more matches)' : md.value === 'experimental' ? 'Auto: Experimental mode (the model, at bet365\'s line)' : 'Auto: Safety mode'); autoRun(); };
+      const md = el('select', 'mf-chip mf-hours mf-mode'); md.setAttribute('aria-label', 'Auto mode'); md.title = 'Safety: your strict rules · Volume: also the two looser rules · Experimental: the model, at bet365\'s line and odds · JZ: built from your own winning bets';
+      [['safety', 'Safety'], ['volume', 'Volume'], ['experimental', 'Experimental'], ['jz', 'JZ']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; o.selected = v === autoMode(); md.appendChild(o); });
+      md.onchange = () => { store.set('tt.auto', { ...autoState(), mode: md.value }); mfPaint(); toast(md.value === 'jz' ? 'Auto: JZ mode (built from your own winning bets)' : md.value === 'volume' ? 'Auto: Volume mode (more matches)' : md.value === 'experimental' ? 'Auto: Experimental mode (the model, at bet365\'s line)' : 'Auto: Safety mode'); autoRun(); };
       const box = el('span', 'mf-autobox'); box.append(b, md, hrs); leagues.appendChild(box); }   // the switch, its mode and its hours: one joined control
     minRow.textContent = ''; MF_MINS.forEach(n => minRow.appendChild(chip(n + '+', mf.min === n, () => { mf.min = mf.min === n ? 0 : n; mfSave(); mfPaint(); mfDraw(); })));
     const pill = el('span', 'mf-pill', `Min ${mf.min} total`); pill.hidden = !mf.min; minRow.appendChild(pill);
@@ -3992,7 +3992,7 @@ $('#mdSave').onclick = () => {
 let autoAllowed = false, autoTimer = 0;
 const autoState = () => store.get('tt.auto', null) || { on: false, gen: 0, closed: [] };
 const autoOn = () => autoAllowed && !!autoState().on;
-const autoMode = () => ['volume', 'experimental'].includes(autoState().mode) ? autoState().mode : 'safety';   // Safety (the strict rules) or Volume (also the looser rule)
+const autoMode = () => ['volume', 'experimental', 'jz'].includes(autoState().mode) ? autoState().mode : 'safety';   // Safety (the strict rules) or Volume (also the looser rule)
 const autoHours = () => Math.min(12, Math.max(1, Math.round(+autoState().hours || 4)));   // how far ahead Auto looks: 1–12 hours (4 unless changed)
 function autoSwitch(on){
   const s = autoState();
@@ -4005,8 +4005,25 @@ function autoKick(){
   autoRun();
   autoTimer = setInterval(() => { if(!$('#matches').classList.contains('open')) loadMatches(); else autoRun(); }, 60e3);   // the open list refreshes itself
 }
+/* JZ mode: built from your own 1,556 bets (Oct–Dec). What made money there, per match: 20+ meetings, and the share of meetings going
+   your side's way at the line between 55% and 85% (+11.8% ROI over 1,107 matches; everything else was flat). Two combinations earned
+   nothing even inside that and are left out: Czech Liga Pro Overs (+0.7%) and TT Cup Unders (+0.3%). Together: +13.6% over 957 matches,
+   positive every month. The side is whichever way most meetings went at the line. */
+function jzPick(h, line, league){
+  if(!h || !h.ou || !h.ouc) return null;
+  const k = Math.round(line - 66.5); if(k < 0 || k > 16) return null;
+  const n = h.ou.n, over = h.ouc[k]; if(n < 20) return null;
+  const side = over * 2 > n ? 'OVER' : 'UNDER', share = (side === 'OVER' ? over : n - over) / n;
+  if(share < .55 || share >= .85) return null;
+  const lg = String(league || '').toUpperCase(), czech = /CZECH/.test(lg), cup = /CUP/.test(lg);
+  if((czech && side === 'OVER') || (cup && side === 'UNDER')) return null;
+  const rate = r => r && r.n ? (side === 'OVER' ? r.c[k] : r.n - r.c[k]) / r.n : null;
+  const sw = h.sweepH != null && h.n ? Math.max(h.sweepH, h.sweepA) / h.n : null;
+  return { rule: 'jz', side, line, over, under: n - over, n, share, l5: rate(h.r5), l10: rate(h.r10), l20: rate(h.r20), l50: rate(h.r50), sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
+}
 // the play this pair's head-to-head says, at the line; null when it doesn't fit the rules
 function autoPick(h, line, at = Date.now(), opt = {}){   // at: the moment it's judged (now, or a past match's start in the backtest)
+  if(opt.mode === 'jz') return jzPick(h, line, opt.league);
   if(!h || !h.ou || !h.ouc || !h.r5 || !h.r10 || !h.r20) return null;
   const k = Math.round(line - 66.5); if(k < 0 || k > 16) return null;
   const n = h.ou.n, over = h.ouc[k], side = over * 2 > n ? 'OVER' : 'UNDER';
@@ -4159,7 +4176,7 @@ function autoRun(){
     if((s.closed || []).includes(id) || del[id]) return;   // closed by you since Auto was switched on
     if(gone.some(c => sameMatch(c.n, c.t, name, m.time, 45 * 60e3))) return;   // the same match under another id
     if(alarms.some(x => x.id === id || x.mid === m.id || sameMatch(x.name, x.start, name, m.time)) || plays.some(x => sameMatch(x.name, x.start, name, m.time))) return;
-    const st = matchStats.get(m.id), p = autoPick(st && st !== 'x' && st.h2h, mf.line, now, { mode: autoMode() }); if(!p) return;
+    const st = matchStats.get(m.id), p = autoPick(st && st !== 'x' && st.h2h, mf.line, now, { mode: autoMode(), league: m.league }); if(!p) return;
     const a = { id, name, start: m.time, ring: m.time - lead * 60000, lead, side: p.side, line: `${p.over}/${p.under}`, ouPct: Math.round(100 * p.over / p.n) + '%',
       edge: m.edge != null ? m.edge : null, h2h: p.n, league: compName(m.league), img: '', fired: false, added: now, tags: p.sweep ? ['sweep'] : [], mid: m.id,
       ...(m.hid && m.aid ? { hid: m.hid, aid: m.aid } : {}) };
@@ -4169,7 +4186,7 @@ function autoRun(){
   alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
   added.forEach(([a, p, m]) => { if(p.side === 'UNDER' && !/^volume/.test(p.rule) && m.hid && m.aid) autoFormSweep(a, m); });   // Safety Unders: a sweep on form?
   const pc = v => v == null ? '—' : Math.round(100 * v) + '%';
-  added.forEach(([a, p]) => addMsg('bot', `Auto added ${a.name} · ${fmtTime(a.start)} · ${p.side} ${p.line.toFixed(1)} · ${p.n >= 50 ? 'L50 ' + pc(p.l50) + ' · ' : ''}L20 ${pc(p.l20)} · L10 ${pc(p.l10)} · L5 ${pc(p.l5)}${p.sweep ? ' · SWEEP (' + pc(p.sw) + ' 3–0)' : ''}`));
+  added.forEach(([a, p]) => addMsg('bot', `Auto added ${a.name} · ${fmtTime(a.start)} · ${p.side} ${p.line.toFixed(1)} · ${p.rule === 'jz' ? `JZ · ${p.n} meetings, ${pc(p.share)} ${p.side.toLowerCase()} · ` : ''}${p.n >= 50 ? 'L50 ' + pc(p.l50) + ' · ' : ''}L20 ${pc(p.l20)} · L10 ${pc(p.l10)} · L5 ${pc(p.l5)}${p.sweep ? ' · SWEEP (' + pc(p.sw) + ' 3–0)' : ''}`));
 }
 /* Backtest of the Auto rules (run from the browser console):  await backtestAuto()   or   await backtestAuto({ days: 90, line: 74.5, odds: 1.81 })
    mode: 'volume' backtests Volume mode instead of Safety:  await backtestAuto({ mode: 'volume' })
@@ -4224,13 +4241,13 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, mode = 'sa
     past.unshift({ t, total, lw, hw }); pairs.set(key, past);
     for(const [pid, o, w, l] of [[lo, hi, lw, hw], [hi, lo, hw, lw]]){ const h = players.get(pid) || []; h.unshift({ t, o, w, l }); if(h.length > 80) h.length = 80; players.set(pid, h); }
   }
-  const order = ['ALL rules', '20–49 rule', 'rule 1', 'rule 2', 'volume rule', 'volume rule 2', 'Overs', 'Unders'];
+  const order = ['ALL rules', '20–49 rule', 'rule 1', 'rule 2', 'volume rule', 'volume rule 2', 'jz', 'Overs', 'Unders'];
   const lab = m => m ? `${(line - m).toFixed(1)}/${(line + m).toFixed(1)}` : line.toFixed(1);   // Under / Over line it was graded at
   const out = order.filter(k => R[k]).map(k => { const b = R[k], row = { rule: k, picks: b.picks };
     margins.forEach((m, i) => { const pl = b.wins[i] * (odds - 1) - (b.picks - b.wins[i]);
       row[`hit ${lab(m)}`] = (100 * b.wins[i] / b.picks).toFixed(1) + '%'; row[`roi ${lab(m)}`] = (pl / b.picks * 100).toFixed(1) + '%'; });
     row.sweepTagged = b.tags ? `${b.tags} (3–0 in ${(100 * b.swept / b.tags).toFixed(0)}%)` : '—'; return row; });
-  console.log(`Backtest: ${mode === 'volume' ? 'Volume' : 'Safety'} mode · last ${days} days · picked at ${line} · graded at ${margins.map(lab).join(', ')} (Under/Over) · odds ${odds}${cushion ? ' · cushion on rule 2' : ''} (break-even ${(100 / odds).toFixed(1)}%) · ${rows.length} results in the history`);
+  console.log(`Backtest: ${mode === 'volume' ? 'Volume' : mode === 'jz' ? 'JZ (no competition filter: the history has no competition)' : 'Safety'} mode · last ${days} days · picked at ${line} · graded at ${margins.map(lab).join(', ')} (Under/Over) · odds ${odds}${cushion ? ' · cushion on rule 2' : ''} (break-even ${(100 / odds).toFixed(1)}%) · ${rows.length} results in the history`);
   console.table(out);
   if(S.picks){   // the Under + Sweep pairs: 1u on the Under at `odds`, sweepStake on the sweep at sweepOdds
     const sw = S.sweeps * sweepStake * (sweepOdds - 1) - (S.picks - S.sweeps) * sweepStake, staked = S.picks * (1 + sweepStake);
