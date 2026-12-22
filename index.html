@@ -4033,12 +4033,14 @@ function autoRun(){
   added.forEach(([a, p]) => addMsg('bot', `Auto added ${a.name} · ${fmtTime(a.start)} · ${p.side} ${p.line.toFixed(1)} · ${p.n >= 50 ? 'L50 ' + pc(p.l50) + ' · ' : ''}L20 ${pc(p.l20)} · L10 ${pc(p.l10)} · L5 ${pc(p.l5)}${p.sweep ? ' · SWEEP (' + pc(p.sw) + ' 3–0)' : ''}`));
 }
 /* Backtest of the Auto rules (run from the browser console):  await backtestAuto()   or   await backtestAuto({ days: 90, line: 74.5, odds: 1.81 })
+   Unders with the SWEEP tag are also scored as 1u Under + 0.5u Sweep (sweep odds 2.8 by default, a little under the usual 2.9 to be safe):
+   change them with  await backtestAuto({ sweepOdds: 3.2, sweepStake: 0.5 })
    Every pick is graded at the line it was picked at and at lines 1 and 2 points harder (picked at 74.5: Under below 73.5 / 72.5,
    Over above 75.5 / 76.5), each with its own hit rate and return.
    Add cushion: true to make rule 2 also need the last 20 at 60%+ on a line 2 points harder:  await backtestAuto({ cushion: true })
    Every finished match of the last `days` days is judged by autoPick (the same rules Auto uses) with only the meetings the pair had
    BEFORE it, and the pick is checked against the real total. Prints picks, hit rate and profit at flat 1u for each rule. */
-async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, cushion = false, margins = [0, 1, 2] } = {}){   // each pick is graded at the line and at lines 1 and 2 points harder (Over above line + m, Under below line − m)   // cushion: true = rules 2 and 3 need the cushion
+async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, cushion = false, margins = [0, 1, 2], sweepOdds = 2.8, sweepStake = 0.5 } = {}){   // each pick is graded at the line and at lines 1 and 2 points harder (Over above line + m, Under below line − m)   // cushion: true = rules 2 and 3 need the cushion
   const rows = []; let after = 0;
   for(;;){   // the whole history, a page at a time
     const r = await authFetch(`${pushBase()}/export?after=${after}&n=5000`), j = await r.json();
@@ -4056,6 +4058,8 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, cushion = 
     return { n: past.length, ou: pts.length ? { n: pts.length } : null, ouc: pts.length ? counts(pts) : null, r5: win(5), r10: win(10), r20: win(20), r50: win(50),
       sweepH: past.filter(x => x.lw > x.hw && x.hw === 0).length, sweepA: past.filter(x => x.hw > x.lw && x.lw === 0).length, lastT: past.length ? past[0].t : null };
   };
+  // Under + Sweep: every Under with the SWEEP tag also gets sweepStake on a 3–0 by the player who sweeps more often in their meetings
+  const S = { picks: 0, sweeps: 0, either: 0, wins: margins.map(() => 0) };
   const R = {}, add = (key, wins, tag, swept) => { const b = R[key] = R[key] || { picks: 0, wins: margins.map(() => 0), tags: 0, swept: 0 }; b.picks++; wins.forEach((w, i) => { if(w) b.wins[i]++; }); if(tag){ b.tags++; if(swept) b.swept++; } };
   for(const [id, t, lo, hi, lw, hw, sets] of rows){
     const key = lo + '-' + hi, past = pairs.get(key) || [], total = tot(sets);
@@ -4063,6 +4067,10 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, cushion = 
       const p = autoPick(statsOf(past), line, t * 1000, { cushion });
       if(p){
         const win = margins.map(m => p.side === 'OVER' ? total > line + m : total < line - m), swept = Math.min(lw, hw) === 0;
+        if(p.sweep){
+          const st = statsOf(past), loSweeps = st.sweepH >= st.sweepA, mine = loSweeps ? lw > hw && hw === 0 : hw > lw && lw === 0;   // the tagged player won 3–0
+          S.picks++; if(mine) S.sweeps++; if(swept) S.either++; win.forEach((w, i) => { if(w) S.wins[i]++; });
+        }
         add('ALL rules', win, p.sweep, swept); add(p.rule, win, p.sweep, swept); add(p.side === 'OVER' ? 'Overs' : 'Unders', win, p.sweep, swept);
       }
     }
@@ -4075,7 +4083,18 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, cushion = 
       row[`hit ${lab(m)}`] = (100 * b.wins[i] / b.picks).toFixed(1) + '%'; row[`roi ${lab(m)}`] = (pl / b.picks * 100).toFixed(1) + '%'; });
     row.sweepTagged = b.tags ? `${b.tags} (3–0 in ${(100 * b.swept / b.tags).toFixed(0)}%)` : '—'; return row; });
   console.log(`Backtest: last ${days} days · picked at ${line} · graded at ${margins.map(lab).join(', ')} (Under/Over) · odds ${odds}${cushion ? ' · cushion on rule 2' : ''} (break-even ${(100 / odds).toFixed(1)}%) · ${rows.length} results in the history`);
-  console.table(out); return out;
+  console.table(out);
+  if(S.picks){   // the Under + Sweep pairs: 1u on the Under at `odds`, sweepStake on the sweep at sweepOdds
+    const sw = S.sweeps * sweepStake * (sweepOdds - 1) - (S.picks - S.sweeps) * sweepStake, staked = S.picks * (1 + sweepStake);
+    const combo = { picks: S.picks, 'sweep hit': (100 * S.sweeps / S.picks).toFixed(1) + '%', 'sweep profit': sw.toFixed(1) + 'u',
+      'sweep break-even': (100 / sweepOdds).toFixed(1) + '%', '3–0 either way': (100 * S.either / S.picks).toFixed(1) + '%' };
+    margins.forEach((m, i) => { const un = S.wins[i] * (odds - 1) - (S.picks - S.wins[i]);
+      combo[`under hit ${lab(m)}`] = (100 * S.wins[i] / S.picks).toFixed(1) + '%';
+      combo[`combo profit ${lab(m)}`] = (un + sw).toFixed(1) + 'u'; combo[`combo roi ${lab(m)}`] = ((un + sw) / staked * 100).toFixed(1) + '%'; });
+    console.log(`Under + Sweep: ${S.picks} tagged Unders · 1u Under @${odds} + ${sweepStake}u Sweep @${sweepOdds} (return on the ${1 + sweepStake}u staked each time)`);
+    console.table([combo]); out.combo = combo;
+  }
+  return out;
 }
 buildFilters();
 $('#matchesBtn').onclick = () => setMatches(!$('#matches').classList.contains('open'));
