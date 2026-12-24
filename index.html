@@ -1464,6 +1464,7 @@ html.phone .alpha-note{display:inline}
           <div class="league"><label class="switch"><input type="checkbox" role="switch" data-league="cup" checked> TT Cup</label><input id="lbCup" type="url" aria-label="TT Cup link" placeholder="Paste the TT Cup page link"></div>
           <div class="league"><label class="switch"><input type="checkbox" role="switch" data-league="elite" checked> TT Elite Series</label><input id="lbElite" type="url" aria-label="TT Elite Series link" placeholder="Paste the TT Elite page link"></div>
           <div class="league"><label class="switch"><input type="checkbox" role="switch" data-league="czech" checked> Czech Liga Pro</label><input id="lbCzech" type="url" aria-label="Czech Liga Pro link" placeholder="Paste the Czech Liga Pro page link"></div>
+          <div class="league"><label class="switch"><input type="checkbox" role="switch" data-league="setka" checked> Setka Cup</label><input id="lbSetka" type="url" aria-label="Setka Cup link" placeholder="Paste the Setka Cup page link"></div>
         </div>
       </div>
       <p class="note">Switch a league off to hide its bets: yours (they won't ring either), friends' bets and bell messages. P/L and History still include every league. Switch it back on and they come back. Click the player names on a bet to open its league's link; clear a link to go back to its default.</p></div>
@@ -2826,10 +2827,10 @@ const LB_DEFAULTS = {   // used when a competition's link in Settings is left em
   elite: 'https://www.ladbrokes.com.au/sports/table-tennis/tt-elite-series',
   czech: 'https://www.ladbrokes.com.au/sports/table-tennis/czech-liga-pro'
 };
-const LB_FIELDS = { cup:'#lbCup', elite:'#lbElite', czech:'#lbCzech' };
+const LB_FIELDS = { cup:'#lbCup', elite:'#lbElite', czech:'#lbCzech', setka:'#lbSetka' };
 function linkPrefs(){
   const l = store.get('tt.links', {}) || {};
-  Object.entries(LB_FIELDS).forEach(([k, sel]) => { $(sel).value = l[k] || LB_DEFAULTS[k]; });
+  Object.entries(LB_FIELDS).forEach(([k, sel]) => { $(sel).value = l[k] || LB_DEFAULTS[k] || ''; });
   $('#copyName').checked = store.get('tt.copyName', true) !== false;
   document.querySelectorAll('[data-league]').forEach(i => { i.checked = !leaguesOff().includes(i.dataset.league); i.closest('.league').classList.toggle('off', !i.checked); });
 }
@@ -2848,11 +2849,11 @@ Object.entries(LB_FIELDS).forEach(([k, sel]) => $(sel).onchange = () => {
   let v = $(sel).value.trim();
   if(v && !/^https?:\/\//i.test(v)) v = 'https://' + v;
   if(v === LB_DEFAULTS[k]) v = '';   // matching the default = no custom link
-  $(sel).value = v || LB_DEFAULTS[k];
+  $(sel).value = v || LB_DEFAULTS[k] || '';
   store.set('tt.links', { ...(store.get('tt.links', {}) || {}), [k]: v });
 });
 $('#copyName').onchange = e => store.set('tt.copyName', e.target.checked);
-const compKey = league => /\btt\s*cup\b/i.test(league) ? 'cup' : /\belite\b/i.test(league) ? 'elite' : /czech|liga\s*pro/i.test(league) ? 'czech' : null;
+const compKey = league => /setka/i.test(league) ? 'setka' : /\btt\s*cup\b/i.test(league) ? 'cup' : /\belite\b/i.test(league) ? 'elite' : /czech|liga\s*pro/i.test(league) ? 'czech' : null;
 let toastTimer = null;
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), Math.max(3200, msg.length * 55)); }   // longer messages stay up long enough to read
 function ladbrokesUrl(a){ const key = compKey(a.league || ''), links = store.get('tt.links', {}) || {}; return (key && (links[key] || LB_DEFAULTS[key])) || LB_TABLE_TENNIS; }
@@ -3513,7 +3514,7 @@ function pumpStats(){
 /* Matches filters. The top bar is always visible: competition chips, a player search and a Filters button (with how many filters
    are on). The Filters button opens the rest: the O/U line every O/U figure uses (the table and the detail sheet's starting
    line) and a minimum number of H2H meetings. Kept on this device (the search isn't). */
-const MF_LEAGUES = [['CZECH LIGA PRO', 'Czech Liga Pro'], ['TT CUP', 'TT Cup'], ['TT ELITE', 'TT Elite']], MF_MINS = [10, 20, 30, 50], MF_LINE = 74.5;
+const MF_LEAGUES = [['CZECH LIGA PRO', 'Czech Liga Pro'], ['TT CUP', 'TT Cup'], ['TT ELITE', 'TT Elite'], ['SETKA CUP', 'Setka Cup']], MF_MINS = [10, 20, 30, 50], MF_LINE = 74.5;
 let mf = { off: [], min: 0, line: MF_LINE, ...(store.get('tt.mfilters', {}) || {}), q: '' };
 if(!(mf.line >= 66.5 && mf.line <= 82.5)) mf.line = MF_LINE;
 const mfSave = () => store.set('tt.mfilters', { off: mf.off, min: mf.min, line: mf.line });
@@ -3545,9 +3546,9 @@ function buildFilters(){
       const hrs = el('select', 'mf-chip mf-hours'); hrs.setAttribute('aria-label', 'Auto: how many hours ahead'); hrs.title = 'How far ahead Auto looks';
       for(let h = 1; h <= 12; h++){ const o = el('option', '', h + 'h'); o.value = h; o.selected = h === autoHours(); hrs.appendChild(o); }
       hrs.onchange = () => { store.set('tt.auto', { ...autoState(), hours: +hrs.value }); mfPaint(); autoRun(); };
-      const md = el('select', 'mf-chip mf-hours mf-mode'); md.setAttribute('aria-label', 'Auto mode'); md.title = 'Safety: your strict rules · Volume: also the two looser rules · Experimental: the model, at bet365\'s line and odds · JZ: built from your own winning bets';
-      [['safety', 'Safety'], ['volume', 'Volume'], ['experimental', 'Experimental'], ['jz', 'JZ']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; o.selected = v === autoMode(); md.appendChild(o); });
-      md.onchange = () => { store.set('tt.auto', { ...autoState(), mode: md.value }); mfPaint(); toast(md.value === 'jz' ? 'Auto: JZ mode (built from your own winning bets)' : md.value === 'volume' ? 'Auto: Volume mode (more matches)' : md.value === 'experimental' ? 'Auto: Experimental mode (the model, at bet365\'s line)' : 'Auto: Safety mode'); autoRun(); };
+      const md = el('select', 'mf-chip mf-hours mf-mode'); md.setAttribute('aria-label', 'Auto mode'); md.title = 'Safety: your strict rules · Volume: also the two looser rules · Volume+Form: Volume, checking both players\' form first · Experimental: the model, at bet365\'s line and odds';
+      [['safety', 'Safety'], ['volume', 'Volume'], ['volumeform', 'Volume+Form'], ['experimental', 'Experimental']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; o.selected = v === autoMode(); md.appendChild(o); });
+      md.onchange = () => { store.set('tt.auto', { ...autoState(), mode: md.value }); mfPaint(); toast(md.value === 'volumeform' ? 'Auto: Volume+Form (Volume, checking both players\' form first)' : md.value === 'volume' ? 'Auto: Volume mode (more matches)' : md.value === 'experimental' ? 'Auto: Experimental mode (the model, at bet365\'s line)' : 'Auto: Safety mode'); autoRun(); };
       const box = el('span', 'mf-autobox'); box.append(b, md, hrs); leagues.appendChild(box); }   // the switch, its mode and its hours: one joined control
     minRow.textContent = ''; MF_MINS.forEach(n => minRow.appendChild(chip(n + '+', mf.min === n, () => { mf.min = mf.min === n ? 0 : n; mfSave(); mfPaint(); mfDraw(); })));
     const pill = el('span', 'mf-pill', `Min ${mf.min} total`); pill.hidden = !mf.min; minRow.appendChild(pill);
@@ -3579,7 +3580,7 @@ function renderMatches(){
   const now = Date.now(), list = ((matchesData && matchesData.matches) || []).filter(m => m.time > now - (m.delayed || m.live ? 3 * 36e5 : 10 * 60e3)).filter(mfPass);   // running late: kept up to 3 h
   if(matchesErr) box.appendChild(el('div', 'empty matcherr', matchesErr));
   if(!matchesData){ if(!matchesErr) box.appendChild(el('div', 'empty', 'Loading matches…')); return; }
-  if(!list.length){ box.appendChild(el('div', 'empty', (matchesData.matches || []).length ? 'No matches fit these filters. Open Filters and press Reset.' : 'No upcoming matches in TT Elite, Czech Liga Pro or TT Cup right now.')); return; }
+  if(!list.length){ box.appendChild(el('div', 'empty', (matchesData.matches || []).length ? 'No matches fit these filters. Open Filters and press Reset.' : 'No upcoming matches in TT Elite, Czech Liga Pro, TT Cup or Setka Cup right now.')); return; }
   if(detailAlarm || detailFriend){ /* the sheet was opened from an alarm or a friend's bet: keep its own match */ }
   else if(detailIdx >= 0){ const cur = detailList[detailIdx]; detailList = list; detailIdx = cur ? list.findIndex(x => x.id === cur.id) : -1; if(detailIdx < 0) closeDetail(); }
   else detailList = list;
@@ -3992,7 +3993,9 @@ $('#mdSave').onclick = () => {
 let autoAllowed = false, autoTimer = 0;
 const autoState = () => store.get('tt.auto', null) || { on: false, gen: 0, closed: [] };
 const autoOn = () => autoAllowed && !!autoState().on;
-const autoMode = () => ['volume', 'experimental', 'jz'].includes(autoState().mode) ? autoState().mode : 'safety';   // Safety (the strict rules) or Volume (also the looser rule)
+// Auto only uses the competitions you've switched on, both on the Matches chips and in Settings → competitions
+const autoComp = m => !mf.off.includes(m.league) && leagueShown({ league: m.league });
+const autoMode = () => ['volume', 'volumeform', 'experimental'].includes(autoState().mode) ? autoState().mode : 'safety';   // JZ was removed: a saved JZ falls back to Safety   // Safety (the strict rules) or Volume (also the looser rule)
 const autoHours = () => Math.min(12, Math.max(1, Math.round(+autoState().hours || 4)));   // how far ahead Auto looks: 1–12 hours (4 unless changed)
 function autoSwitch(on){
   const s = autoState();
@@ -4005,25 +4008,8 @@ function autoKick(){
   autoRun();
   autoTimer = setInterval(() => { if(!$('#matches').classList.contains('open')) loadMatches(); else autoRun(); }, 60e3);   // the open list refreshes itself
 }
-/* JZ mode: built from your own 1,556 bets (Oct–Dec). What made money there, per match: 20+ meetings, and the share of meetings going
-   your side's way at the line between 55% and 85% (+11.8% ROI over 1,107 matches; everything else was flat). Two combinations earned
-   nothing even inside that and are left out: Czech Liga Pro Overs (+0.7%) and TT Cup Unders (+0.3%). Together: +13.6% over 957 matches,
-   positive every month. The side is whichever way most meetings went at the line. */
-function jzPick(h, line, league){
-  if(!h || !h.ou || !h.ouc) return null;
-  const k = Math.round(line - 66.5); if(k < 0 || k > 16) return null;
-  const n = h.ou.n, over = h.ouc[k]; if(n < 20) return null;
-  const side = over * 2 > n ? 'OVER' : 'UNDER', share = (side === 'OVER' ? over : n - over) / n;
-  if(share < .55 || share >= .85) return null;
-  const lg = String(league || '').toUpperCase(), czech = /CZECH/.test(lg), cup = /CUP/.test(lg);
-  if((czech && side === 'OVER') || (cup && side === 'UNDER')) return null;
-  const rate = r => r && r.n ? (side === 'OVER' ? r.c[k] : r.n - r.c[k]) / r.n : null;
-  const sw = h.sweepH != null && h.n ? Math.max(h.sweepH, h.sweepA) / h.n : null;
-  return { rule: 'jz', side, line, over, under: n - over, n, share, l5: rate(h.r5), l10: rate(h.r10), l20: rate(h.r20), l50: rate(h.r50), sweep: side === 'UNDER' && sw != null && sw >= .35, sw };
-}
 // the play this pair's head-to-head says, at the line; null when it doesn't fit the rules
 function autoPick(h, line, at = Date.now(), opt = {}){   // at: the moment it's judged (now, or a past match's start in the backtest)
-  if(opt.mode === 'jz') return jzPick(h, line, opt.league);
   if(!h || !h.ou || !h.ouc || !h.r5 || !h.r10 || !h.r20) return null;
   const k = Math.round(line - 66.5); if(k < 0 || k > 16) return null;
   const n = h.ou.n, over = h.ouc[k], side = over * 2 > n ? 'OVER' : 'UNDER';
@@ -4039,9 +4025,10 @@ function autoPick(h, line, at = Date.now(), opt = {}){   // at: the moment it's 
   const rule2 = n >= 50 && l50 != null && l50 >= .7 && l20 >= .7 && l10 >= .5 && recent && cushionOk;   // strong last 50 + last 20, last 10 not turned
   const strict = n >= 50 ? rule1 || rule2 : l20 >= .7 && l10 >= .7 && l5 >= .6;
   // Volume mode also takes: last 20 at least 65%, last 10 at least 60%, last 5 at least 40%, and the last 50 at least 54% when there are 50+
-  const volume = opt.mode === 'volume' && l20 >= .65 && l10 >= .6 && l5 >= .4 && (n < 50 || (l50 != null && l50 >= .54));
+  const vol = opt.mode === 'volume' || opt.mode === 'volumeform';   // Volume+Form uses Volume's rules (the form checks come after)
+  const volume = vol && l20 >= .65 && l10 >= .6 && l5 >= .4 && (n < 50 || (l50 != null && l50 >= .54));
   // ...and a strong long run that has levelled off lately: 50+ meetings, last 50 at least 70%, last 20 at least 60%, last 10 at least 50%
-  const volume2 = opt.mode === 'volume' && n >= 50 && l50 != null && l50 >= .7 && l20 >= .6 && l10 >= .5;
+  const volume2 = vol && n >= 50 && l50 != null && l50 >= .7 && l20 >= .6 && l10 >= .5;
   const ok = strict || volume || volume2;
   if(!ok) return null;
   const sw = h.sweepH != null && h.n ? Math.max(h.sweepH, h.sweepA) / h.n : null;
@@ -4116,7 +4103,7 @@ async function autoModelRun(){
   try{
     const s = autoState(), now = Date.now(), del = store.get('tt.alarmDel', {}) || {};
     const gone = [...(s.closedM || []), ...(store.get('tt.autoGone', []) || [])].filter(c => (c.g || 0) === (s.gen || 0) && !c.sw);   // Over/Unders you closed
-    const todo = (matchesData.matches || []).filter(m => m.time > now && m.time <= now + autoHours() * 36e5 && !mf.off.includes(m.league) && m.book && m.hid && m.aid
+    const todo = (matchesData.matches || []).filter(m => m.time > now && m.time <= now + autoHours() * 36e5 && autoComp(m) && m.book && m.hid && m.aid
       && (m.h2h ? m.h2h.n >= 20 : true)).slice(0, 25);   // a few at a time: each needs the pair's full head-to-head
     for(const m of todo){
       if(!autoOn() || autoMode() !== 'experimental') break;
@@ -4127,6 +4114,7 @@ async function autoModelRun(){
       if(!j){ try{ const r = await authFetch(`${pushBase()}/h2h?h=${m.hid}&a=${m.aid}`); j = await r.json(); if(!r.ok || !j || !j.ok) continue; detailCache.set(key, { at: Date.now(), data: j }); }catch(e){ continue; } }
       const q = modelPick(j, m.book); if(!q) continue;
       if(alarms.some(x => x.id === id || x.mid === m.id)) continue;   // added meanwhile
+      const g = await playerGuard(m, q.side, q.line); if(!g.ok){ autoSkipNote(m, g.why); continue; }
       const a = { id, name, start: m.time, ring: m.time - lead * 60000, lead, side: q.side, line: `${q.over}/${q.under}`, ouPct: Math.round(100 * q.over / q.n) + '%',
         edge: m.edge != null ? m.edge : null, h2h: q.n, league: compName(m.league), img: '', fired: false, added: Date.now(), tags: [], mid: m.id, hid: m.hid, aid: m.aid,
         bookLine: q.line, bookOdds: q.odds, model: +q.p.toFixed(3) };
@@ -4145,7 +4133,7 @@ async function autoSweepScan(){
   try{
     const s = autoState(), now = Date.now(), del = store.get('tt.alarmDel', {}) || {};
     const gone = [...(s.closedM || []), ...(store.get('tt.autoGone', []) || [])].filter(c => (c.g || 0) === (s.gen || 0) && c.sw);   // possible sweeps you closed
-    const todo = (matchesData.matches || []).filter(m => m.time > now && m.time <= now + autoHours() * 36e5 && !mf.off.includes(m.league) && m.hid && m.aid && (!m.h2h || m.h2h.n >= 10));
+    const todo = (matchesData.matches || []).filter(m => m.time > now && m.time <= now + autoHours() * 36e5 && autoComp(m) && m.hid && m.aid && (!m.h2h || m.h2h.n >= 10));
     let lookups = 0;
     for(const m of todo){
       if(!autoOn()) break;
@@ -4156,6 +4144,7 @@ async function autoSweepScan(){
       if(!j){ if(++lookups > 12) break; try{ const r = await authFetch(`${pushBase()}/h2h?h=${m.hid}&a=${m.aid}`); j = await r.json(); if(!r.ok || !j || !j.ok) continue; detailCache.set(key, { at: Date.now(), data: j }); }catch(e){ continue; } }
       const f = sweepForm(j); if(!f) continue;
       if(alarms.some(x => x.mid === m.id || sameMatch(x.name, x.start, name, m.time))) continue;   // added meanwhile
+      const g = await playerGuard(m, 'UNDER', 999); if(!g.ok && /lost \d+ times today/.test(g.why)) continue;   // only the two-losses rule applies to sweeps
       const who = f.who === 'h' ? m.home : m.away, other = f.who === 'h' ? m.away : m.home, pc = v => Math.round(100 * v) + '%';
       const a = { id, name, start: m.time, ring: m.time - lead * 60000, lead, side: '', line: '', ouPct: '', edge: null, league: compName(m.league), img: '', fired: false,
         added: Date.now(), tags: ['sweep'], sweepFor: who, sweepEst: +f.est.toFixed(3), mid: m.id, hid: m.hid, aid: m.aid };
@@ -4171,7 +4160,7 @@ function autoRun(){
   const s = autoState(), now = Date.now(), del = store.get('tt.alarmDel', {}) || {}, added = [];
   const gone = [...(s.closedM || []), ...(store.get('tt.autoGone', []) || [])].filter(c => (c.g || 0) === (s.gen || 0) && !c.sw);   // Over/Unders closed since Auto was last switched on
   (matchesData.matches || []).forEach(m => {
-    if(!(m.time > now && m.time <= now + autoHours() * 36e5) || mf.off.includes(m.league)) return;
+    if(!(m.time > now && m.time <= now + autoHours() * 36e5) || !autoComp(m)) return;
     const id = `auto${s.gen}_${m.id}`, name = `${m.home} vs ${m.away}`;
     if((s.closed || []).includes(id) || del[id]) return;   // closed by you since Auto was switched on
     if(gone.some(c => sameMatch(c.n, c.t, name, m.time, 45 * 60e3))) return;   // the same match under another id
@@ -4180,13 +4169,60 @@ function autoRun(){
     const a = { id, name, start: m.time, ring: m.time - lead * 60000, lead, side: p.side, line: `${p.over}/${p.under}`, ouPct: Math.round(100 * p.over / p.n) + '%',
       edge: m.edge != null ? m.edge : null, h2h: p.n, league: compName(m.league), img: '', fired: false, added: now, tags: p.sweep ? ['sweep'] : [], mid: m.id,
       ...(m.hid && m.aid ? { hid: m.hid, aid: m.aid } : {}) };
-    alarms.push(a); added.push([a, p, m]);
+    added.push([a, p, m]);
   });
-  if(!added.length) return;
-  alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
-  added.forEach(([a, p, m]) => { if(p.side === 'UNDER' && !/^volume/.test(p.rule) && m.hid && m.aid) autoFormSweep(a, m); });   // Safety Unders: a sweep on form?
-  const pc = v => v == null ? '—' : Math.round(100 * v) + '%';
-  added.forEach(([a, p]) => addMsg('bot', `Auto added ${a.name} · ${fmtTime(a.start)} · ${p.side} ${p.line.toFixed(1)} · ${p.rule === 'jz' ? `JZ · ${p.n} meetings, ${pc(p.share)} ${p.side.toLowerCase()} · ` : ''}${p.n >= 50 ? 'L50 ' + pc(p.l50) + ' · ' : ''}L20 ${pc(p.l20)} · L10 ${pc(p.l10)} · L5 ${pc(p.l5)}${p.sweep ? ' · SWEEP (' + pc(p.sw) + ' 3–0)' : ''}`));
+  if(added.length) autoCommit(added);
+}
+/* Player checks for an Auto Over/Under (all modes), from each player's last 20 matches against OTHER opponents (the /h2h reply):
+     a player whose Auto bets have lost twice within the day is skipped (no limit while their bets are winning);
+     today: a player with 2+ matches in the last 12 hours where at least 2 in 3 went against the side is skipped;
+     lately: of each player's last 10 (today counting double) at least 40% went the side's way, and at least 50% across both.
+   The two form checks run in every mode except plain Volume (Volume+Form is Volume with them); the two-losses rule runs in all. */
+const autoSkipped = new Map();   // match id -> why, so each skip is said once
+function autoSkipNote(m, why){ if(autoSkipped.get(m.id) === why) return; autoSkipped.set(m.id, why); addMsg('bot', `Auto skipped ${m.home} vs ${m.away} · ${fmtTime(m.time)}: ${why}`); }
+async function pairData(m){
+  const key = `${m.hid}-${m.aid}`, hit = detailCache.get(key); if(hit && Date.now() - hit.at < 10 * 60e3) return hit.data;
+  try{ const r = await authFetch(`${pushBase()}/h2h?h=${m.hid}&a=${m.aid}`), j = await r.json(); if(!r.ok || !j || !j.ok) return null; detailCache.set(key, { at: Date.now(), data: j }); return j; }catch(e){ return null; }
+}
+async function playerGuard(m, side, line, now = Date.now(), form = autoMode() !== 'volume'){   // form: false in plain Volume (only the two-losses rule)
+  const names = [m.home, m.away], ids = [m.hid, m.aid];
+  // 1) a player whose Auto bets have lost twice today is left alone for the rest of the day (while they're hitting, no limit)
+  const lostToday = plays.filter(x => /^auto/.test(String(x.id)) && Math.abs((x.start || 0) - m.time) < 12 * 36e5 && playPL(x) < 0);
+  for(let i = 0; i < 2; i++){
+    const n = lostToday.filter(x => (ids[i] && (x.hid === ids[i] || x.aid === ids[i])) || String(x.name || '').split(/\s+vs\.?\s+/i).some(s => surname(s).some(u => surname(names[i]).some(v => nearName(u, v))))).length;
+    if(n >= 2) return { ok: false, why: `${names[i]}'s Auto bets have lost ${n} times today` };
+  }
+  if(!m.hid || !m.aid || !form) return { ok: true };
+  const j = await pairData(m), R = j && j.recent; if(!R || !R.h || !R.a) return { ok: true };   // no form data: the head-to-head rules decide
+  const day = now / 1000 - 12 * 3600, toward = t => side === 'OVER' ? t > line : t < line;
+  const notes = [], shares = [];
+  for(const [k, nm] of [['h', names[0]], ['a', names[1]]]){
+    const list = (R[k] || []).filter(x => x.pts && x.t < now / 1000);
+    if(!list.length) continue;
+    const today = list.filter(x => x.t > day), against = today.filter(x => !toward(x.pts)).length;
+    if(today.length >= 2 && against * 3 >= today.length * 2) return { ok: false, why: `${nm} has gone ${side === 'OVER' ? 'under' : 'over'} in ${against} of ${today.length} matches today` };
+    let a = 0, t = 0; list.slice(0, 10).forEach(x => { const w = x.t > day ? 2 : 1; t += w; if(toward(x.pts)) a += w; });
+    const sh = a / t; shares.push(sh);
+    if(sh < .4) return { ok: false, why: `${nm} has gone ${side === 'OVER' ? 'under' : 'over'} in most of their recent matches (${Math.round(100 * sh)}% ${side.toLowerCase()})` };
+    notes.push(`${nm.split(' ')[0]} ${Math.round(100 * sh)}%`);
+  }
+  if(shares.length === 2 && (shares[0] + shares[1]) / 2 < .5) return { ok: false, why: `both players' recent matches lean ${side === 'OVER' ? 'under' : 'over'} (${notes.join(', ')})` };
+  return { ok: true, note: notes.length ? `form ${side.toLowerCase()} ${notes.join(', ')}` : '' };
+}
+// Each pick passes the player checks (playerGuard) before it's added; done one after another, so two runs can't add the same match
+let commitBusy = false;
+async function autoCommit(cands){
+  if(commitBusy) return; commitBusy = true;
+  try{
+    const pc = v => v == null ? '—' : Math.round(100 * v) + '%';
+    for(const [a, p, m] of cands){
+      if(!autoOn() || alarms.some(x => x.id === a.id || x.mid === m.id || sameMatch(x.name, x.start, a.name, m.time))) continue;
+      const g = await playerGuard(m, p.side, p.line); if(!g.ok){ autoSkipNote(m, g.why); continue; }
+      alarms.push(a); alarms.sort((x, y) => x.ring - y.ring); store.set('tt.alarms', alarms); render();
+      if(p.side === 'UNDER' && !/^volume/.test(p.rule) && m.hid && m.aid) autoFormSweep(a, m);   // Safety Unders: a sweep on form?
+      addMsg('bot', `Auto added ${a.name} · ${fmtTime(a.start)} · ${p.side} ${p.line.toFixed(1)} · ${p.n >= 50 ? 'L50 ' + pc(p.l50) + ' · ' : ''}L20 ${pc(p.l20)} · L10 ${pc(p.l10)} · L5 ${pc(p.l5)}${p.sweep ? ' · SWEEP (' + pc(p.sw) + ' 3–0)' : ''}${g.note ? ' · ' + g.note : ''}`);
+    }
+  } finally { commitBusy = false; }
 }
 /* Backtest of the Auto rules (run from the browser console):  await backtestAuto()   or   await backtestAuto({ days: 90, line: 74.5, odds: 1.81 })
    mode: 'volume' backtests Volume mode instead of Safety:  await backtestAuto({ mode: 'volume' })
@@ -4241,13 +4277,13 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, mode = 'sa
     past.unshift({ t, total, lw, hw }); pairs.set(key, past);
     for(const [pid, o, w, l] of [[lo, hi, lw, hw], [hi, lo, hw, lw]]){ const h = players.get(pid) || []; h.unshift({ t, o, w, l }); if(h.length > 80) h.length = 80; players.set(pid, h); }
   }
-  const order = ['ALL rules', '20–49 rule', 'rule 1', 'rule 2', 'volume rule', 'volume rule 2', 'jz', 'Overs', 'Unders'];
+  const order = ['ALL rules', '20–49 rule', 'rule 1', 'rule 2', 'volume rule', 'volume rule 2', 'Overs', 'Unders'];
   const lab = m => m ? `${(line - m).toFixed(1)}/${(line + m).toFixed(1)}` : line.toFixed(1);   // Under / Over line it was graded at
   const out = order.filter(k => R[k]).map(k => { const b = R[k], row = { rule: k, picks: b.picks };
     margins.forEach((m, i) => { const pl = b.wins[i] * (odds - 1) - (b.picks - b.wins[i]);
       row[`hit ${lab(m)}`] = (100 * b.wins[i] / b.picks).toFixed(1) + '%'; row[`roi ${lab(m)}`] = (pl / b.picks * 100).toFixed(1) + '%'; });
     row.sweepTagged = b.tags ? `${b.tags} (3–0 in ${(100 * b.swept / b.tags).toFixed(0)}%)` : '—'; return row; });
-  console.log(`Backtest: ${mode === 'volume' ? 'Volume' : mode === 'jz' ? 'JZ (no competition filter: the history has no competition)' : 'Safety'} mode · last ${days} days · picked at ${line} · graded at ${margins.map(lab).join(', ')} (Under/Over) · odds ${odds}${cushion ? ' · cushion on rule 2' : ''} (break-even ${(100 / odds).toFixed(1)}%) · ${rows.length} results in the history`);
+  console.log(`Backtest: ${mode === 'volume' || mode === 'volumeform' ? 'Volume (the form checks aren\'t replayed)' : 'Safety'} mode · last ${days} days · picked at ${line} · graded at ${margins.map(lab).join(', ')} (Under/Over) · odds ${odds}${cushion ? ' · cushion on rule 2' : ''} (break-even ${(100 / odds).toFixed(1)}%) · ${rows.length} results in the history`);
   console.table(out);
   if(S.picks){   // the Under + Sweep pairs: 1u on the Under at `odds`, sweepStake on the sweep at sweepOdds
     const sw = S.sweeps * sweepStake * (sweepOdds - 1) - (S.picks - S.sweeps) * sweepStake, staked = S.picks * (1 + sweepStake);
@@ -4269,7 +4305,7 @@ async function backtestAuto({ days = 60, line = mf.line, odds = 1.81, mode = 'sa
 /* Your past bets with the windows you saw (run from the browser console):  await exportBetWindows()   or   await exportBetWindows({ line: 74.5 })
    Each bet in your History is tied to its match in the history database (by the players and the start time, through BetsAPI's list of
    finished matches for that day), then the pair's meetings BEFORE that match give L5 / L10 / L20 / L50 toward the side you bet, at the line,
-   plus the number of meetings and the whole-record share. Downloads bets-windows.csv (one row per bet) for the JZ model. */
+   plus the number of meetings and the whole-record share. Downloads bets-windows.csv (one row per bet), to tune the Auto rules on how you pick. */
 async function exportBetWindows({ line = 74.5, mine = plays } = {}){
   const rows = []; let after = 0;
   for(;;){ const r = await authFetch(`${pushBase()}/export?after=${after}&n=5000`), j = await r.json(); if(!j.ok) throw new Error(j.error || 'export failed'); rows.push(...j.rows); if(!j.more) break; after = j.last; }
@@ -4395,11 +4431,11 @@ const typeOpen = new Set();   // expanded rows ('t:OVER', 'c:TT ELITE', 'g:10' �
 const BREAKS = [['types', 'Play types'], ['comps', 'Competitions'], ['games', 'Games played'], ['times', 'Time played']];
 let pnlBreak = store.get('tt.pnlBreak', 'types'); if(!BREAKS.some(([k]) => k === pnlBreak)) pnlBreak = 'types';
 // Play types and Games played can be narrowed to one of the main competitions (same matching as the league switches)
-const COMP_FILTERS = [['all', 'All'], ['czech', 'Czech Liga'], ['elite', 'TT Elite'], ['cup', 'TT Cup']];
+const COMP_FILTERS = [['all', 'All'], ['czech', 'Czech Liga'], ['elite', 'TT Elite'], ['cup', 'TT Cup'], ['setka', 'Setka Cup']];
 let pnlComp = store.get('tt.pnlComp', 'all'); if(!COMP_FILTERS.some(([k]) => k === pnlComp)) pnlComp = 'all';
 const inComp = x => pnlComp === 'all' || compKey(String(x.league || '')) === pnlComp;
 // The known competitions go under one name however the screenshot spells them ("TT Elite" = "TT Elite Series"); others as read
-const COMP_NAMES = { cup:'TT CUP', elite:'TT ELITE SERIES', czech:'CZECH LIGA PRO' };
+const COMP_NAMES = { cup:'TT CUP', elite:'TT ELITE SERIES', czech:'CZECH LIGA PRO', setka:'SETKA CUP' };
 const compOf = x => { const l = String(x.league || '').trim().replace(/\s+/g, ' '); return COMP_NAMES[compKey(l)] || l.toUpperCase(); };
 // Games played: the two numbers of the O/U value added together ("3/2" → 5); null when it has none
 const gamesOf = x => { const m = fixOuLine(x.line, x.ouPct, x.h2h).match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/); return m ? +m[1] + +m[2] : null; };
@@ -6168,9 +6204,9 @@ function tourSteps(){
         return true; } },
     { title: 'Your league links', body: () => { const l = store.get('tt.links', {}) || {}, off = leaguesOff();
         return `<p>Clicking a match's player names opens its league on your betting site. Check the links, and switch off any league you don't bet on (its bets are hidden).</p>
-        <div class="tl">${Object.entries({ cup:'TT Cup', elite:'TT Elite Series', czech:'Czech Liga Pro' }).map(([k, n]) => `<div class="row">
+        <div class="tl">${Object.entries({ cup:'TT Cup', elite:'TT Elite Series', czech:'Czech Liga Pro', setka:'Setka Cup' }).map(([k, n]) => `<div class="row">
           <label class="switch"><input type="checkbox" role="switch" data-tl="${k}" ${off.includes(k) ? '' : 'checked'}> ${n}</label>
-          <input type="url" data-tlu="${k}" value="${(l[k] || LB_DEFAULTS[k]).replace(/"/g, '&quot;')}" aria-label="${n} link"></div>`).join('')}</div>
+          <input type="url" data-tlu="${k}" value="${(l[k] || LB_DEFAULTS[k] || '').replace(/"/g, '&quot;')}" aria-label="${n} link"></div>`).join('')}</div>
         <p class="muted" style="margin-top:10px">Change these any time in Settings → Betting → League Links.</p>`; },
       leave: () => { const links = { ...(store.get('tt.links', {}) || {}) }, off = [];
         document.querySelectorAll('#tourBody [data-tlu]').forEach(i => { let v = i.value.trim(); const k = i.dataset.tlu;
